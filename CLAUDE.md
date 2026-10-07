@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Monorepo. Each app has its own folder and its own `package.json`; there is no root tooling yet.
 
 - `apps/web/` is the **live**, public website at **preunison.com** (domain on Cloudflare).
-- `apps/bot/` is the Slack app, **in early build**: brief, parallel private interviews, and approved constraints work; synthesis, decider sign-off and the Receipt come next (plan: `learn/02-30-day-launch-plan.md`).
+- `apps/bot/` is the Slack app, **working core loop**: brief drafting → parallel private interviews → constraint approval → synthesis → decider approval → receipt → sign-offs. Missing: decision log (#decisions channel) and website integration (plan: `learn/02-30-day-launch-plan.md`).
 
 The website and the bot share a repo on purpose. The site hosts pages the Slack app depends on: the privacy policy and support URLs required by the Marketplace, and later "Add to Slack", the post-install landing page, and billing. Trust claims on the site (e.g. "stores nothing") must match what the bot actually does, so change them together.
 
@@ -54,8 +54,8 @@ npm run icon        # re-render assets/icon.png (Slack app icon) from assets/ico
 - `src/llm/` is the only way the app talks to a model. Use `createLLM()`, then `llm.text(...)` or `llm.object(zodSchema, ...)`. Providers: `anthropic`, `gemini`, `groq` (OpenAI-compatible endpoints), and `fake` (free, scripted).
 - **Environment guard, enforced in `src/llm/config.ts` and covered by tests:** `APP_ENV` defaults to `testing`. Testing uses Gemini → Groq → fake and refuses Anthropic providers or Claude model names, so development never spends Claude credit. Production allows only Anthropic, because free tiers may train on prompts and must never see real Slack data. Don't weaken this without asking A.
 - Providers in the chain fall back on HTTP errors, timeouts or output that fails the schema, with a warning.
-- `src/engine/` is the core: brief drafting, the interview (one question per turn, at least 2 answers before proposing, forced proposal after 4), and the prompt rules. It never imports Slack. Privacy rule: an interview prompt gets only that person's own chat plus other people's *approved* constraints.
-- `src/slack/` adapts the engine to Slack. State is zero-copy: the brief message's metadata holds the decision, each approved constraint is a reply in the brief's thread with its own metadata (append-only log), and each interview transcript is re-read from the DM on every turn. Measured: Slack silently drops metadata over ~4,000 bytes and counts each non-ASCII character as 6 bytes; `metadata()` in `state.ts` refuses anything over budget.
+- `src/engine/` is the core: brief drafting, the interview (one question per turn, at least 2 answers before proposing, forced proposal after 4), synthesis (generate 3–5 candidate decisions, score for constraint satisfaction, pick the top), and the prompt rules. It never imports Slack. Privacy rule: an interview prompt gets only that person's own chat plus other people's *approved* constraints. Synthesis approach inspired by Jigsaw's sensemaking-tools and agreement-maximization model (see `learn/04-sensemaking-and-synthesis.md`).
+- `src/slack/` adapts the engine to Slack. State is zero-copy: the brief message's metadata holds the decision, each approved constraint is a reply in the brief's thread with its own metadata (append-only log), and each interview transcript is re-read from the DM on every turn. The Receipt (after decider approval) is posted to the originating channel, and sign-offs are comments in the Receipt thread. Measured: Slack silently drops metadata over ~4,000 bytes and counts each non-ASCII character as 6 bytes; `metadata()` in `state.ts` refuses anything over budget.
 
 ## Brand
 
@@ -75,14 +75,14 @@ Source of truth: `Unison's Octopus Branding/` (`Unison Brand.dc.html`, `Octo.dc.
 When A asks to learn or explain something, write a Markdown file in `learn/` that teaches it in plain, simple language (short sentences, concrete examples, ties back to Unison's code where possible). Only write there when asked. Use numbered, topic-named files (e.g. `learn/03-slack-events-and-webhooks.md`) so they read as a curriculum. Suggested curriculum:
 
 1. `01-how-llms-and-agents-work` (written) covers statelessness, context windows, parallel conversations via an orchestrator, agents and tools, workflow vs agent, and the ML↔LLM mapping.
-2. `02-web-basics-for-ml-people` covers HTTP, APIs, JSON, webhooks, and the move from batch scripts to event-driven servers.
-3. `03-slack-app-anatomy` covers apps, OAuth install, scopes, tokens, Events API vs Socket Mode, and Bolt.
-4. `04-slack-agent-platform` covers agent DMs, streaming replies, suggested prompts, message metadata, and canvases.
-5. `05-evals` covers how to measure a facilitator/synthesizer. This is where ML experimentation skills transfer most directly.
-6. `06-consensus-and-sensemaking` covers Jigsaw sensemaking-tools, agreement-maximization scoring, and the related research.
-7. `07-stateless-zero-copy-architecture` covers keeping state in Slack, serverless hosting (Vercel/Heroku), and idempotency and retries.
-8. `08-shipping` covers git workflow, CI, environments and secrets, deploys, and observability.
-9. `09-cto-fundamentals` covers MVP scoping, security and privacy, SOC 2 basics, and Slack Marketplace requirements.
+2. `02-30-day-launch-plan` (written) covers the full ship timeline with Slack Marketplace requirements, spike tests, and open unknowns.
+3. `03-slack-app-anatomy` (future) covers apps, OAuth install, scopes, tokens, Events API vs Socket Mode, and Bolt.
+4. `04-sensemaking-and-synthesis` (written) covers extracting needs vs opinions, generating candidate decisions, scoring for agreement, and how Unison's synthesis works.
+5. `05-evals` (future) covers how to measure a facilitator/synthesizer. This is where ML experimentation skills transfer most directly.
+6. `06-consensus-and-research` (future) covers Jigsaw sensemaking-tools research, Self-Agreement framework, and Guided Sensemaking.
+7. `07-stateless-zero-copy-architecture` (future) covers keeping state in Slack, serverless hosting (Vercel/Heroku), and idempotency and retries.
+8. `08-shipping` (future) covers git workflow, CI, environments and secrets, deploys, and observability.
+9. `09-marketplace-requirements` (future) covers MVP scoping, security and privacy, SOC 2 basics, and Slack Marketplace submissions.
 
 ## Product (what we are building)
 
@@ -94,9 +94,10 @@ Unison is a Slack bot that gets a team to a decision without a meeting.
 4. A **named human decider** approves; others confirm "I can live with this." Unison posts a **Decision Receipt** (question, decision, constraints, decider, sign-offs) in the channel and adds it to a searchable decision log.
 
 Product invariants from the deck. Design and code must respect these:
-- **Unison never decides.** A named person always makes the call.
-- **Shares constraints, never words.** Each participant approves every summary of what they said before it is shared with others.
-- The decision log is the intended moat.
+- **Unison never decides.** A named person always makes the call. (Implemented: decider approval card, not majority vote.)
+- **Shares constraints, never opinions.** Each participant approves every summary of what they said before it is shared with others. (Implemented: privacy rule in interview prompt; opinions filtered by the LLM.)
+- **Everyone confirms before finalizing.** After the decider approves, others click "I can live with this" to confirm. (Implemented: sign-off buttons on Receipt.)
+- The decision log is the intended moat. (Next: #decisions channel with searchable Receipts.)
 
 Working product decisions (agreed with A, Oct 2026; revisit if they block the build):
 - **No web dashboard in the MVP.** People find past decisions in Slack: their private chat stays in their own DM with the app (only they see it), the Decision Receipt is posted in the originating channel, and every Receipt is also posted to a `#decisions` channel that serves as the decision log, found with Slack search. A later dashboard must stay zero-copy: sign in with Slack and read Receipts live from Slack, never store them.
