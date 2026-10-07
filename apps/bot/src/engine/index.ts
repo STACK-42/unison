@@ -8,3 +8,4 @@ export {
   MIN_ANSWERS,
   MAX_CONSTRAINT_CHARS,
 } from "./interview.ts";
+export { synthesize, MAX_NOTES_CHARS, type Candidate } from "./synthesis.ts";

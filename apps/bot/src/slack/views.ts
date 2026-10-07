@@ -65,3 +65,35 @@ export function proposalBlocks(value: ProposalValue): KnownBlock[] {
 export function sharedCardBlocks(text: string): KnownBlock[] {
   return [mrkdwn(`*Shared with your approval*\n${quote(text)}`), context("Only this line was shared. Your messages stay private.")];
 }
+
+export interface DecisionProposal {
+  channel: string;
+  briefTs: string;
+  text: string;
+  notes: string;
+}
+
+export function decisionProposalBlocks(proposal: DecisionProposal): KnownBlock[] {
+  const payload = JSON.stringify(proposal);
+  return [
+    mrkdwn(`*Proposed decision*\n${quote(proposal.text)}\n\n*Notes:*\n${quote(proposal.notes)}`),
+    {
+      type: "actions",
+      elements: [
+        { type: "button", action_id: "approve_decision", style: "primary", text: { type: "plain_text", text: "Approve" }, value: payload },
+        { type: "button", action_id: "edit_decision", text: { type: "plain_text", text: "Edit" }, value: payload },
+      ],
+    },
+    context("Once you approve, everyone will see this and confirm. You can still edit or gather more input."),
+  ];
+}
+
+export function receiptBlocks(d: DecisionMeta, shared: ConstraintMeta[], decision: string): KnownBlock[] {
+  const lines = [`*Decision Receipt*`, `*Question:* ${d.question}`, `*Decision:* ${decision}`, `*Decider:* <@${d.deciderId}>`];
+  lines.push(`*Constraints shared:*`);
+  for (const s of shared) {
+    lines.push(`• ${s.text}`);
+  }
+  return [mrkdwn(lines.join("\n")), context("Each line above was approved by its owner. This receipt is posted to the decision log.")];
+}
+

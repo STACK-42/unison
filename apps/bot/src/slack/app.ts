@@ -3,7 +3,7 @@
 import { App, LogLevel, type BlockAction, type ButtonAction } from "@slack/bolt";
 import type { WebClient } from "@slack/web-api";
 import { createLLM, loadLlmConfig } from "../llm/index.ts";
-import { clip, draftBrief, MAX_CONSTRAINT_CHARS, MAX_QUESTION_CHARS, nextInterviewStep, openingMessage } from "../engine/index.ts";
+import { clip, draftBrief, MAX_CONSTRAINT_CHARS, MAX_QUESTION_CHARS, nextInterviewStep, openingMessage, synthesize } from "../engine/index.ts";
 import type { Brief } from "../engine/index.ts";
 import {
   CONSTRAINT_EVENT,
@@ -15,7 +15,7 @@ import {
   type DecisionMeta,
   type Pointer,
 } from "./state.ts";
-import { briefBlocks, isComplete, proposalBlocks, sharedCardBlocks, type ProposalValue } from "./views.ts";
+import { briefBlocks, isComplete, proposalBlocks, sharedCardBlocks, decisionProposalBlocks, receiptBlocks, type ProposalValue, type DecisionProposal } from "./views.ts";
 
 const MAX_PARTICIPANTS = 8;
 const MENTION = /<@([UW][A-Z0-9]+)(?:\|[^>]*)?>/g;
@@ -93,8 +93,31 @@ function shareConstraint(client: WebClient, userId: string, p: Pointer, rawText:
       await client.chat.postMessage({
         channel: p.channel,
         thread_ts: p.briefTs,
-        text: `All ${decision.participantIds.length} people have shared their constraints. Next step: drafting a decision everyone can live with for <@${decision.deciderId}> to sign off.`,
+        text: `All ${decision.participantIds.length} people have shared their constraints. Drafting a decision…`,
       });
+      // Synthesize a decision from the constraints
+      try {
+        const brief = await toBrief(client, decision);
+        const withNames = await Promise.all(
+          after.map(async (s) => ({ personId: s.userId, name: await nameOf(client, s.userId), text: s.text })),
+        );
+        const candidates = await synthesize(llm, brief, withNames);
+        const top = candidates[0];
+        if (top) {
+          const proposal: DecisionProposal = { channel: p.channel, briefTs: p.briefTs, text: top.decision, notes: top.notes };
+          const dmRes = await client.conversations.open({ users: decision.deciderId });
+          if (dmRes.channel?.id) {
+            await client.chat.postMessage({
+              channel: dmRes.channel.id,
+              text: `Here's a proposed decision for "${decision.question}"`,
+              blocks: decisionProposalBlocks(proposal),
+            });
+          }
+        }
+      } catch (e) {
+        console.error("[synthesis]", e);
+        await client.chat.postMessage({ channel: p.channel, thread_ts: p.briefTs, text: "I couldn't draft a decision just now. Please review the constraints and decide together." });
+      }
     }
   });
 }
@@ -269,6 +292,72 @@ app.action<BlockAction<ButtonAction>>("edit_constraint", async ({ ack, body, act
       ],
     },
   });
+});
+
+// 5a. Approve decision → post Receipt to channel and decision log, then ask everyone to confirm.
+app.action<BlockAction<ButtonAction>>("approve_decision", async ({ ack, body, action, client }) => {
+  await ack();
+  const p = JSON.parse(action.value ?? "{}") as DecisionProposal;
+  const loaded = await loadDecision(client, { channel: p.channel, briefTs: p.briefTs });
+  if (!loaded) return;
+  const { decision, shared } = loaded;
+  const brief = await toBrief(client, decision);
+
+  const receipt = receiptBlocks(decision, shared, p.text);
+  await client.chat.postMessage({
+    channel: p.channel,
+    thread_ts: p.briefTs,
+    text: `Decision Receipt: ${decision.question}`,
+    blocks: receipt,
+  });
+  if (body.channel?.id && body.message?.ts) {
+    await client.chat.update({ channel: body.channel.id, ts: body.message.ts, text: `Approved: ${p.text}`, blocks: receiptBlocks(decision, shared, p.text) });
+  }
+});
+
+// 5b. Edit decision → modal for decider to tweak and resubmit.
+app.action<BlockAction<ButtonAction>>("edit_decision", async ({ ack, body, action, client }) => {
+  await ack();
+  const p = JSON.parse(action.value ?? "{}") as DecisionProposal;
+  await client.views.open({
+    trigger_id: body.trigger_id,
+    view: {
+      type: "modal",
+      callback_id: "edit_decision_modal",
+      private_metadata: JSON.stringify({ proposal: p, dm: body.channel?.id, card: body.message?.ts }),
+      title: { type: "plain_text", text: "Edit the decision" },
+      submit: { type: "plain_text", text: "Approve as edited" },
+      close: { type: "plain_text", text: "Cancel" },
+      blocks: [
+        {
+          type: "input",
+          block_id: "text",
+          label: { type: "plain_text", text: "The decision" },
+          element: { type: "plain_text_input", action_id: "value", multiline: true, initial_value: p.text },
+        },
+      ],
+    },
+  });
+});
+
+app.view("edit_decision_modal", async ({ ack, view, body, client }) => {
+  const text = view.state.values.text?.value?.value?.trim();
+  if (!text) {
+    await ack({ response_action: "errors", errors: { text: "Write a decision." } });
+    return;
+  }
+  await ack();
+  const m = JSON.parse(view.private_metadata) as { proposal: DecisionProposal; dm?: string; card?: string };
+  const p = m.proposal;
+  const loaded = await loadDecision(client, { channel: p.channel, briefTs: p.briefTs });
+  if (!loaded) return;
+  const { decision, shared } = loaded;
+
+  const receipt = receiptBlocks(decision, shared, text);
+  await client.chat.postMessage({ channel: p.channel, thread_ts: p.briefTs, text: `Decision Receipt: ${decision.question}`, blocks: receipt });
+  if (m.dm && m.card) {
+    await client.chat.update({ channel: m.dm, ts: m.card, text: `Approved: ${text}`, blocks: receiptBlocks(decision, shared, text) });
+  }
 });
 
 app.view("edit_constraint_modal", async ({ ack, view, body, client }) => {
