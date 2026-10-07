@@ -7,6 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Monorepo. Each app has its own folder and its own `package.json`; there is no root tooling yet.
 
 - `apps/web/` is the **live**, public website at **preunison.com** (domain on Cloudflare).
+- `apps/docs/` is the engineering docs site (Starlight, Astro 7). Pages are Markdown in `src/content/docs/`; the build also emits `/llms.txt` for AI tools. Intended host: `docs.preunison.com` on Cloudflare Pages (not deployed yet).
 - `apps/bot/` is the Slack app, **working core loop**: brief drafting → parallel private interviews → constraint approval → synthesis → decider approval → receipt → sign-offs. Missing: decision log (#decisions channel) and website integration (plan: `learn/02-30-day-launch-plan.md`).
 
 The website and the bot share a repo on purpose. The site hosts pages the Slack app depends on: the privacy policy and support URLs required by the Marketplace, and later "Add to Slack", the post-install landing page, and billing. Trust claims on the site (e.g. "stores nothing") must match what the bot actually does, so change them together.
@@ -56,6 +57,19 @@ npm run icon        # re-render assets/icon.png (Slack app icon) from assets/ico
 - Providers in the chain fall back on HTTP errors, timeouts or output that fails the schema, with a warning.
 - `src/engine/` is the core: brief drafting, the interview (one question per turn, at least 2 answers before proposing, forced proposal after 4), synthesis (generate 3–5 candidate decisions, score for constraint satisfaction, pick the top), and the prompt rules. It never imports Slack. Privacy rule: an interview prompt gets only that person's own chat plus other people's *approved* constraints. Synthesis approach inspired by Jigsaw's sensemaking-tools and agreement-maximization model (see `learn/04-sensemaking-and-synthesis.md`).
 - `src/slack/` adapts the engine to Slack. State is zero-copy: the brief message's metadata holds the decision, each approved constraint is a reply in the brief's thread with its own metadata (append-only log), and each interview transcript is re-read from the DM on every turn. The Receipt (after decider approval) is posted to the originating channel, and sign-offs are comments in the Receipt thread. Measured: Slack silently drops metadata over ~4,000 bytes and counts each non-ASCII character as 6 bytes; `metadata()` in `state.ts` refuses anything over budget.
+
+## Docs (`apps/docs`)
+
+```bash
+cd apps/docs
+npm run dev      # live preview
+npm run build    # dist/ + llms.txt, llms-full.txt
+npm run deploy   # Cloudflare Pages project unison-docs (ask before running)
+```
+
+- Pages are plain Markdown with Starlight frontmatter (`title`, `description`, `sidebar.order`). The sidebar is generated per folder; groups are set in `astro.config.mjs`.
+- Brand lives in `src/styles/brand.css` (Starlight color and font variables). Light mode uses a deeper coral `#C4472F` for text because Octo Coral on Paper is too low-contrast.
+- `start/for-agents.md` is the contract for anyone changing code. When behavior, limits or commands change, update the matching docs page in the same change. `reference/limits.md` must match the constants in code.
 
 ## Brand
 

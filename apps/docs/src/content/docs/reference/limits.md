@@ -1,0 +1,20 @@
+---
+title: Limits
+description: Every constant and measured limit, with where it is defined.
+sidebar:
+  order: 2
+---
+
+| Limit | Value | Defined in |
+| --- | --- | --- |
+| Participants per decision | 8 | `MAX_PARTICIPANTS`, `slack/app.ts` |
+| Brief question | 250 characters | `MAX_QUESTION_CHARS`, `engine/brief.ts` |
+| Options | up to 4, 80 characters each | `engine/brief.ts` |
+| Answers before Unison may propose | 2 | `MIN_ANSWERS`, `engine/interview.ts` |
+| Answers before Unison must propose | 4 | `MAX_ANSWERS`, `engine/interview.ts` |
+| Shared constraint | 200 characters | `MAX_CONSTRAINT_CHARS`, `engine/interview.ts` |
+| Decision text | 500 characters | `MAX_DECISION_CHARS`, `engine/synthesis.ts` |
+| Tradeoff note | 300 characters | `MAX_NOTES_CHARS`, `engine/synthesis.ts` |
+| Metadata per message | 3,900 bytes (Slack drops above ~4,000) | `METADATA_BUDGET`, `slack/state.ts` |
+| Non-ASCII character in metadata | counts as 6 bytes | measured, see [zero-copy state](/architecture/zero-copy-state/) |
+| DM history read per turn | last 100 messages | `loadInterview()`, `slack/state.ts` |

@@ -1,0 +1,40 @@
+---
+title: Zero-copy state
+description: Where every piece of decision state lives inside Slack, and the measured limits that shaped it.
+sidebar:
+  order: 2
+---
+
+Unison has no database. Slack's API terms require minimal retention and forbid training on Slack data, and "Unison stores nothing" is the product's privacy claim. So all working state lives in the customer's Slack and is re-read on every event.
+
+## Where state lives
+
+| State | Stored as | Event type |
+| --- | --- | --- |
+| The decision (question, options, decider, participants, started) | Metadata on the brief message | `unison_decision` |
+| Each approved constraint | Its own reply in the brief's thread | `unison_constraint` |
+| Link from a DM to its decision | Metadata on Unison's opening DM message | `unison_interview` |
+| A private interview | The DM itself, re-read each turn | none |
+| The decision text and who has confirmed | Metadata on the Receipt reply | `unison_receipt` |
+
+## Measured limits (October 7, 2026)
+
+We posted test messages to find the real limit:
+
+- Up to about **3,900 bytes** of metadata is stored and read back.
+- At **4,268 bytes** the message posts fine but the metadata is **silently dropped**. The only sign is a `metadata_too_large` warning in the response.
+- Each non-ASCII character counts as **6 bytes** (it is escaped as `\uXXXX`). 600 Arabic characters fit; 1,200 do not.
+
+`metadata()` in `state.ts` measures size the way Slack does and throws above 3,900 bytes, so an oversize write fails loudly instead of losing data.
+
+## Why constraints are thread replies
+
+Putting all constraints in the brief's metadata would overflow the budget with a few long lines, and two people approving at the same moment would overwrite each other. Thread replies are an **append-only log**: each approval adds a message, nothing is rewritten, and the brief only holds the small fixed part.
+
+## Concurrency
+
+Approvals and sign-offs for one decision run one at a time through an in-process queue (`serial()` in `app.ts`), so a double click can't log twice.
+
+:::caution[Known limit]
+The queue lives in one process. On serverless hosting, two instances could process clicks for the same decision at once. Before moving to HTTP, make writes idempotent (e.g. check the thread again after posting and delete duplicates).
+:::

@@ -1,0 +1,55 @@
+/* Unison brand on Starlight. Tokens mirror apps/web/src/styles/global.css. */
+:root {
+  --sl-font: "Bricolage Grotesque", system-ui, sans-serif;
+  --sl-font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Dark: Abyss ground, Paper text (never screen-white), Coral accent. */
+  --sl-color-accent-low: #3a2132;
+  --sl-color-accent: #f0705a;
+  --sl-color-accent-high: #f8b2a5;
+  --sl-color-white: #f5f1ea;
+  --sl-color-gray-1: #ebe6dc;
+  --sl-color-gray-2: #cfcad9;
+  --sl-color-gray-3: #9d9cb8;
+  --sl-color-gray-4: #64668f;
+  --sl-color-gray-5: #2a2d55;
+  --sl-color-gray-6: #1c1f45;
+  --sl-color-black: #12142e;
+}
+
+:root[data-theme="light"] {
+  /* Light: Paper ground, Abyss text. Coral is too faint for text on Paper, so text uses a deeper coral. */
+  --sl-color-accent-low: #f8d8d0;
+  --sl-color-accent: #c4472f;
+  --sl-color-accent-high: #7f2a1b;
+  --sl-color-white: #12142e;
+  --sl-color-gray-1: #1c1f45;
+  --sl-color-gray-2: #2a2d55;
+  --sl-color-gray-3: #4b4e74;
+  --sl-color-gray-4: #7c7b93;
+  --sl-color-gray-5: #d8d0c1;
+  --sl-color-gray-6: #ece6db;
+  --sl-color-gray-7: #f1ece3;
+  --sl-color-black: #f5f1ea;
+}
+
+h1,
+h2,
+h3,
+.site-title {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* Labels are "on the record": mono, small, uppercase. */
+.sidebar-content summary .large,
+.right-sidebar h2 {
+  font-family: var(--sl-font-mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.hero img {
+  filter: drop-shadow(0 12px 32px rgb(240 112 90 / 0.25));
+}
