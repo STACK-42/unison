@@ -9,11 +9,13 @@ import {
   CONSTRAINT_EVENT,
   DECISION_EVENT,
   INTERVIEW_EVENT,
+  RECEIPT_EVENT,
   loadDecision,
   loadInterview,
   metadata,
   type DecisionMeta,
   type Pointer,
+  type ReceiptMeta,
 } from "./state.ts";
 import { briefBlocks, isComplete, proposalBlocks, sharedCardBlocks, decisionProposalBlocks, receiptBlocks, type ProposalValue, type DecisionProposal } from "./views.ts";
 
@@ -353,10 +355,40 @@ app.view("edit_decision_modal", async ({ ack, view, body, client }) => {
   if (!loaded) return;
   const { decision, shared } = loaded;
 
+  decision.decision = text;
   const receipt = receiptBlocks(decision, shared, text);
-  await client.chat.postMessage({ channel: p.channel, thread_ts: p.briefTs, text: `Decision Receipt: ${decision.question}`, blocks: receipt });
+  const res = await client.chat.postMessage({
+    channel: p.channel,
+    thread_ts: p.briefTs,
+    text: `Decision Receipt: ${decision.question}`,
+    blocks: receipt,
+    metadata: metadata(RECEIPT_EVENT, { v: 1, decision: text }),
+  });
+  if (res.ts) {
+    await client.chat.update({
+      channel: p.channel,
+      ts: p.briefTs,
+      text: `Decision brief: ${decision.question}`,
+      blocks: briefBlocks(decision, shared),
+      metadata: metadata(DECISION_EVENT, decision),
+    });
+  }
   if (m.dm && m.card) {
-    await client.chat.update({ channel: m.dm, ts: m.card, text: `Approved: ${text}`, blocks: receiptBlocks(decision, shared, text) });
+    await client.chat.update({ channel: m.dm, ts: m.card, text: `Approved: ${text}`, blocks: receiptBlocks(decision, shared, text, false) });
+  }
+});
+
+// 6. Sign-off → person confirms they can live with the decision.
+app.action<BlockAction<ButtonAction>>("sign_off", async ({ ack, body, action, client }) => {
+  await ack();
+  if (!body.user.id) return;
+  const v = JSON.parse(action.value ?? "{}") as { channel: string; decision: string };
+  if (typeof v.channel === "string") {
+    await client.chat.postMessage({
+      channel: body.channel?.id || v.channel,
+      thread_ts: body.message?.thread_ts || body.message?.ts,
+      text: `<@${body.user.id}> can live with this decision.`,
+    });
   }
 });
 

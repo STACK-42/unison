@@ -88,12 +88,31 @@ export function decisionProposalBlocks(proposal: DecisionProposal): KnownBlock[]
   ];
 }
 
-export function receiptBlocks(d: DecisionMeta, shared: ConstraintMeta[], decision: string): KnownBlock[] {
+export function receiptBlocks(d: DecisionMeta, shared: ConstraintMeta[], decision: string, showSignOff = true): KnownBlock[] {
   const lines = [`*Decision Receipt*`, `*Question:* ${d.question}`, `*Decision:* ${decision}`, `*Decider:* <@${d.deciderId}>`];
   lines.push(`*Constraints shared:*`);
   for (const s of shared) {
     lines.push(`• ${s.text}`);
   }
-  return [mrkdwn(lines.join("\n")), context("Each line above was approved by its owner. This receipt is posted to the decision log.")];
+  const blocks: KnownBlock[] = [mrkdwn(lines.join("\n"))];
+  if (showSignOff) {
+    const signers = d.participantIds.filter((id) => id !== d.deciderId);
+    blocks.push({
+      type: "actions",
+      elements: [
+        {
+          type: "button",
+          action_id: "sign_off",
+          style: "primary",
+          text: { type: "plain_text", text: "I can live with this" },
+          value: JSON.stringify({ channel: d, decision }),
+        },
+      ],
+    });
+    blocks.push(context(`${signers.length} people need to confirm they can live with this decision.`));
+  } else {
+    blocks.push(context("Each line above was approved by its owner. This receipt is posted to the decision log."));
+  }
+  return blocks;
 }
 

@@ -7,6 +7,7 @@ import type { Turn } from "../engine/index.ts";
 export const DECISION_EVENT = "unison_decision";
 export const CONSTRAINT_EVENT = "unison_constraint";
 export const INTERVIEW_EVENT = "unison_interview";
+export const RECEIPT_EVENT = "unison_receipt";
 const METADATA_BUDGET = 3900;
 
 export interface DecisionMeta {
@@ -17,12 +18,18 @@ export interface DecisionMeta {
   initiatorId: string;
   participantIds: string[];
   started: boolean;
+  decision?: string;
 }
 
 export interface ConstraintMeta {
   v: 1;
   userId: string;
   text: string;
+}
+
+export interface ReceiptMeta {
+  v: 1;
+  decision: string;
 }
 
 /** Where a decision lives: the brief message in its channel. */
@@ -46,7 +53,7 @@ export function metadataBytes(value: unknown): number {
   return JSON.stringify(value).replace(/[^\x00-\x7f]/g, "\\uXXXX").length;
 }
 
-export function metadata(eventType: string, payload: DecisionMeta | ConstraintMeta | Pointer) {
+export function metadata(eventType: string, payload: DecisionMeta | ConstraintMeta | Pointer | ReceiptMeta) {
   const md = { event_type: eventType, event_payload: payload as unknown as Record<string, never> };
   const bytes = metadataBytes(md);
   if (bytes > METADATA_BUDGET) {
