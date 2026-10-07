@@ -1,5 +1,5 @@
 import type { KnownBlock } from "@slack/types";
-import type { ConstraintMeta, DecisionMeta, Pointer } from "./state.ts";
+import { signersOf, type ConstraintMeta, type DecisionMeta, type Pointer, type ReceiptMeta } from "./state.ts";
 
 /** Value carried by the Approve / Edit buttons on a proposal card. */
 export interface ProposalValue extends Pointer {
@@ -88,15 +88,16 @@ export function decisionProposalBlocks(proposal: DecisionProposal): KnownBlock[]
   ];
 }
 
-export function receiptBlocks(d: DecisionMeta, shared: ConstraintMeta[], decision: string, showSignOff = true): KnownBlock[] {
-  const lines = [`*Decision Receipt*`, `*Question:* ${d.question}`, `*Decision:* ${decision}`, `*Decider:* <@${d.deciderId}>`];
-  lines.push(`*Constraints shared:*`);
-  for (const s of shared) {
-    lines.push(`• ${s.text}`);
+export function receiptBlocks(p: Pointer, d: DecisionMeta, shared: ConstraintMeta[], r: ReceiptMeta): KnownBlock[] {
+  const lines = [`*Decision Receipt*`, `*Question:* ${d.question}`, `*Decision:*\n${quote(r.decision)}`, `*Decided by:* <@${d.deciderId}>`];
+  if (shared.length) lines.push(`*Constraints, each approved by its owner:*\n${shared.map((s) => `• <@${s.userId}>: ${s.text}`).join("\n")}`);
+  const signers = signersOf(d);
+  if (signers.length) {
+    lines.push(`*Can live with it:*\n${signers.map((id) => `<@${id}> ${r.signedIds.includes(id) ? "✓" : "· waiting"}`).join("\n")}`);
   }
   const blocks: KnownBlock[] = [mrkdwn(lines.join("\n"))];
-  if (showSignOff) {
-    const signers = d.participantIds.filter((id) => id !== d.deciderId);
+  const pending = signers.filter((id) => !r.signedIds.includes(id));
+  if (pending.length) {
     blocks.push({
       type: "actions",
       elements: [
@@ -105,14 +106,17 @@ export function receiptBlocks(d: DecisionMeta, shared: ConstraintMeta[], decisio
           action_id: "sign_off",
           style: "primary",
           text: { type: "plain_text", text: "I can live with this" },
-          value: JSON.stringify({ channel: d, decision }),
+          value: JSON.stringify({ channel: p.channel, briefTs: p.briefTs }),
         },
       ],
     });
-    blocks.push(context(`${signers.length} people need to confirm they can live with this decision.`));
+    blocks.push(context(`Waiting on ${pending.length} of ${signers.length}. Only the people listed can confirm.`));
   } else {
-    blocks.push(context("Each line above was approved by its owner. This receipt is posted to the decision log."));
+    blocks.push(context("Final. Everyone involved can live with this decision."));
   }
   return blocks;
 }
 
+export function approvedCardBlocks(text: string, channel: string): KnownBlock[] {
+  return [mrkdwn(`*You approved this decision*\n${quote(text)}`), context(`The Receipt is posted in <#${channel}> for everyone to confirm.`)];
+}

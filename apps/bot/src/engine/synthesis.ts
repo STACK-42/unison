@@ -4,6 +4,7 @@ import { clip } from "./brief.ts";
 import type { Brief, SharedConstraint } from "./types.ts";
 
 export const MAX_NOTES_CHARS = 300;
+export const MAX_DECISION_CHARS = 500;
 
 const CandidateSchema = z.object({
   decision: z.string().describe("A one or two sentence decision that the team can commit to. Start with a verb: Choose, Combine, Defer, etc."),
@@ -42,6 +43,7 @@ function buildSynthesisPrompt(
     "",
     "For each candidate:",
     "- Write it as one or two clear sentences that someone can commit to.",
+    '- Neutral outsider voice: "the team", "the sales team". Never "we", "us" or "our". Do not name people.',
     "- Mark which constraints it satisfies (true) or leaves unmet (false).",
     "- A decision that satisfies all constraints is ideal; one that satisfies 80% is strong.",
     "- The team will choose one of these, so be concrete and specific.",
@@ -76,7 +78,7 @@ export async function synthesize(llm: LLM, brief: Brief, constraints: SharedCons
   if (unmet.length === 0) {
     notes = "This decision satisfies everyone's constraints.";
   } else if (unmet.length === constraints.length) {
-    notes = `This leaves ${unmet.length} constraint${unmet.length > 1 ? "s" : ""} unmet. It prioritizes speed over everyone's immediate needs.`;
+    notes = `This leaves all ${unmet.length} constraint${unmet.length > 1 ? "s" : ""} unmet. Talk it through before approving.`;
   } else {
     const notesPrompt = buildSynthesisPrompt(brief, constraints);
     const { value: notesValue } = await llm.object(NotesSchema, {
@@ -97,5 +99,5 @@ export async function synthesize(llm: LLM, brief: Brief, constraints: SharedCons
     notes = notesValue.notes;
   }
 
-  return [{ ...top, notes: clip(notes, MAX_NOTES_CHARS) }];
+  return [{ ...top, decision: clip(top.decision.trim(), MAX_DECISION_CHARS), notes: clip(notes, MAX_NOTES_CHARS) }];
 }

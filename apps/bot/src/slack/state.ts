@@ -18,7 +18,6 @@ export interface DecisionMeta {
   initiatorId: string;
   participantIds: string[];
   started: boolean;
-  decision?: string;
 }
 
 export interface ConstraintMeta {
@@ -30,7 +29,11 @@ export interface ConstraintMeta {
 export interface ReceiptMeta {
   v: 1;
   decision: string;
+  signedIds: string[];
 }
+
+/** People who confirm "I can live with this": every participant except the decider, who approved it. */
+export const signersOf = (d: DecisionMeta) => d.participantIds.filter((id) => id !== d.deciderId);
 
 /** Where a decision lives: the brief message in its channel. */
 export interface Pointer {
@@ -67,19 +70,23 @@ const isUnison = (m: SlackMessage, botUserId: string) => Boolean(m.bot_id) || m.
 export async function loadDecision(
   client: WebClient,
   p: Pointer,
-): Promise<{ decision: DecisionMeta; shared: ConstraintMeta[] } | null> {
+): Promise<{ decision: DecisionMeta; shared: ConstraintMeta[]; receipt: { ts: string; meta: ReceiptMeta } | null } | null> {
   const res = await client.conversations.replies({ channel: p.channel, ts: p.briefTs, include_all_metadata: true, limit: 200 });
   const messages = (res.messages ?? []) as SlackMessage[];
   const root = messages.find((m) => m.ts === p.briefTs);
   if (root?.metadata?.event_type !== DECISION_EVENT) return null;
   const latest = new Map<string, ConstraintMeta>();
+  let receipt: { ts: string; meta: ReceiptMeta } | null = null;
   for (const m of messages) {
     if (m.metadata?.event_type === CONSTRAINT_EVENT) {
       const c = m.metadata.event_payload as ConstraintMeta;
       latest.set(c.userId, c);
     }
+    if (!receipt && m.ts && m.metadata?.event_type === RECEIPT_EVENT) {
+      receipt = { ts: m.ts, meta: m.metadata.event_payload as ReceiptMeta };
+    }
   }
-  return { decision: root.metadata.event_payload as DecisionMeta, shared: [...latest.values()] };
+  return { decision: root.metadata.event_payload as DecisionMeta, shared: [...latest.values()], receipt };
 }
 
 /**

@@ -3,7 +3,7 @@
 import { App, LogLevel, type BlockAction, type ButtonAction } from "@slack/bolt";
 import type { WebClient } from "@slack/web-api";
 import { createLLM, loadLlmConfig } from "../llm/index.ts";
-import { clip, draftBrief, MAX_CONSTRAINT_CHARS, MAX_QUESTION_CHARS, nextInterviewStep, openingMessage, synthesize } from "../engine/index.ts";
+import { clip, draftBrief, MAX_CONSTRAINT_CHARS, MAX_QUESTION_CHARS, nextInterviewStep, openingMessage, synthesize, MAX_DECISION_CHARS } from "../engine/index.ts";
 import type { Brief } from "../engine/index.ts";
 import {
   CONSTRAINT_EVENT,
@@ -11,13 +11,14 @@ import {
   INTERVIEW_EVENT,
   RECEIPT_EVENT,
   loadDecision,
+  signersOf,
   loadInterview,
   metadata,
   type DecisionMeta,
   type Pointer,
   type ReceiptMeta,
 } from "./state.ts";
-import { briefBlocks, isComplete, proposalBlocks, sharedCardBlocks, decisionProposalBlocks, receiptBlocks, type ProposalValue, type DecisionProposal } from "./views.ts";
+import { approvedCardBlocks, briefBlocks, decisionProposalBlocks, isComplete, proposalBlocks, receiptBlocks, sharedCardBlocks, type DecisionProposal, type ProposalValue } from "./views.ts";
 
 const MAX_PARTICIPANTS = 8;
 const MENTION = /<@([UW][A-Z0-9]+)(?:\|[^>]*)?>/g;
@@ -296,28 +297,45 @@ app.action<BlockAction<ButtonAction>>("edit_constraint", async ({ ack, body, act
   });
 });
 
-// 5a. Approve decision → post Receipt to channel and decision log, then ask everyone to confirm.
+// 5. The decider approves (as proposed or edited) → one Receipt in the brief's thread, also shown in the channel.
+async function finalizeDecision(client: WebClient, userId: string, p: Pointer, rawText: string): Promise<string | null> {
+  return serial(p.briefTs, async () => {
+    const loaded = await loadDecision(client, p);
+    if (!loaded) return "I can't find that decision any more.";
+    const { decision, shared, receipt } = loaded;
+    if (userId !== decision.deciderId) return "Only the decider can approve this decision.";
+    if (receipt) return "This decision is already approved.";
+
+    const r: ReceiptMeta = { v: 1, decision: clip(rawText.trim(), MAX_DECISION_CHARS), signedIds: [] };
+    await client.chat.postMessage({
+      channel: p.channel,
+      thread_ts: p.briefTs,
+      reply_broadcast: true,
+      text: `Decision Receipt: ${decision.question} → ${r.decision}`,
+      blocks: receiptBlocks(p, decision, shared, r),
+      metadata: metadata(RECEIPT_EVENT, r),
+    });
+    return null;
+  });
+}
+
+async function approve(client: WebClient, userId: string, p: Pointer, text: string, card?: { channel?: string; ts?: string }) {
+  const problem = await finalizeDecision(client, userId, p, text);
+  if (problem) {
+    if (card?.channel) await client.chat.postMessage({ channel: card.channel, text: problem });
+    return;
+  }
+  if (card?.channel && card.ts) {
+    await client.chat.update({ channel: card.channel, ts: card.ts, text: `You approved: ${text}`, blocks: approvedCardBlocks(text, p.channel) });
+  }
+}
+
 app.action<BlockAction<ButtonAction>>("approve_decision", async ({ ack, body, action, client }) => {
   await ack();
   const p = JSON.parse(action.value ?? "{}") as DecisionProposal;
-  const loaded = await loadDecision(client, { channel: p.channel, briefTs: p.briefTs });
-  if (!loaded) return;
-  const { decision, shared } = loaded;
-  const brief = await toBrief(client, decision);
-
-  const receipt = receiptBlocks(decision, shared, p.text);
-  await client.chat.postMessage({
-    channel: p.channel,
-    thread_ts: p.briefTs,
-    text: `Decision Receipt: ${decision.question}`,
-    blocks: receipt,
-  });
-  if (body.channel?.id && body.message?.ts) {
-    await client.chat.update({ channel: body.channel.id, ts: body.message.ts, text: `Approved: ${p.text}`, blocks: receiptBlocks(decision, shared, p.text) });
-  }
+  await approve(client, body.user.id, p, p.text, { channel: body.channel?.id, ts: body.message?.ts });
 });
 
-// 5b. Edit decision → modal for decider to tweak and resubmit.
 app.action<BlockAction<ButtonAction>>("edit_decision", async ({ ack, body, action, client }) => {
   await ack();
   const p = JSON.parse(action.value ?? "{}") as DecisionProposal;
@@ -326,7 +344,7 @@ app.action<BlockAction<ButtonAction>>("edit_decision", async ({ ack, body, actio
     view: {
       type: "modal",
       callback_id: "edit_decision_modal",
-      private_metadata: JSON.stringify({ proposal: p, dm: body.channel?.id, card: body.message?.ts }),
+      private_metadata: JSON.stringify({ pointer: { channel: p.channel, briefTs: p.briefTs }, dm: body.channel?.id, card: body.message?.ts }),
       title: { type: "plain_text", text: "Edit the decision" },
       submit: { type: "plain_text", text: "Approve as edited" },
       close: { type: "plain_text", text: "Cancel" },
@@ -335,7 +353,7 @@ app.action<BlockAction<ButtonAction>>("edit_decision", async ({ ack, body, actio
           type: "input",
           block_id: "text",
           label: { type: "plain_text", text: "The decision" },
-          element: { type: "plain_text_input", action_id: "value", multiline: true, initial_value: p.text },
+          element: { type: "plain_text_input", action_id: "value", multiline: true, max_length: MAX_DECISION_CHARS, initial_value: p.text },
         },
       ],
     },
@@ -349,47 +367,41 @@ app.view("edit_decision_modal", async ({ ack, view, body, client }) => {
     return;
   }
   await ack();
-  const m = JSON.parse(view.private_metadata) as { proposal: DecisionProposal; dm?: string; card?: string };
-  const p = m.proposal;
-  const loaded = await loadDecision(client, { channel: p.channel, briefTs: p.briefTs });
-  if (!loaded) return;
-  const { decision, shared } = loaded;
-
-  decision.decision = text;
-  const receipt = receiptBlocks(decision, shared, text);
-  const res = await client.chat.postMessage({
-    channel: p.channel,
-    thread_ts: p.briefTs,
-    text: `Decision Receipt: ${decision.question}`,
-    blocks: receipt,
-    metadata: metadata(RECEIPT_EVENT, { v: 1, decision: text }),
-  });
-  if (res.ts) {
-    await client.chat.update({
-      channel: p.channel,
-      ts: p.briefTs,
-      text: `Decision brief: ${decision.question}`,
-      blocks: briefBlocks(decision, shared),
-      metadata: metadata(DECISION_EVENT, decision),
-    });
-  }
-  if (m.dm && m.card) {
-    await client.chat.update({ channel: m.dm, ts: m.card, text: `Approved: ${text}`, blocks: receiptBlocks(decision, shared, text, false) });
-  }
+  const m = JSON.parse(view.private_metadata) as { pointer: Pointer; dm?: string; card?: string };
+  await approve(client, body.user.id, m.pointer, text, { channel: m.dm, ts: m.card });
 });
 
-// 6. Sign-off → person confirms they can live with the decision.
+// 6. "I can live with this" → recorded on the Receipt itself; final once every participant has confirmed.
 app.action<BlockAction<ButtonAction>>("sign_off", async ({ ack, body, action, client }) => {
   await ack();
-  if (!body.user.id) return;
-  const v = JSON.parse(action.value ?? "{}") as { channel: string; decision: string };
-  if (typeof v.channel === "string") {
-    await client.chat.postMessage({
-      channel: body.channel?.id || v.channel,
-      thread_ts: body.message?.thread_ts || body.message?.ts,
-      text: `<@${body.user.id}> can live with this decision.`,
+  const p = JSON.parse(action.value ?? "{}") as Pointer;
+  const userId = body.user.id;
+  const tell = (text: string) => client.chat.postEphemeral({ channel: p.channel, user: userId, text });
+
+  await serial(p.briefTs, async () => {
+    const loaded = await loadDecision(client, p);
+    if (!loaded?.receipt) return;
+    const { decision, shared, receipt } = loaded;
+    const signers = signersOf(decision);
+    if (!signers.includes(userId)) return tell("Only the people in this decision can confirm it.");
+    if (receipt.meta.signedIds.includes(userId)) return tell("You've already confirmed this one.");
+
+    const r: ReceiptMeta = { ...receipt.meta, signedIds: [...receipt.meta.signedIds, userId] };
+    await client.chat.update({
+      channel: p.channel,
+      ts: receipt.ts,
+      text: `Decision Receipt: ${decision.question} → ${r.decision}`,
+      blocks: receiptBlocks(p, decision, shared, r),
+      metadata: metadata(RECEIPT_EVENT, r),
     });
-  }
+    if (signers.every((id) => r.signedIds.includes(id))) {
+      await client.chat.postMessage({
+        channel: p.channel,
+        thread_ts: p.briefTs,
+        text: `Final: everyone can live with this. Decided by <@${decision.deciderId}>.`,
+      });
+    }
+  });
 });
 
 app.view("edit_constraint_modal", async ({ ack, view, body, client }) => {

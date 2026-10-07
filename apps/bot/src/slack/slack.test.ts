@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { metadata, metadataBytes, DECISION_EVENT, CONSTRAINT_EVENT, type DecisionMeta } from "./state.ts";
-import { briefBlocks, isComplete } from "./views.ts";
+import { metadata, metadataBytes, signersOf, DECISION_EVENT, CONSTRAINT_EVENT, RECEIPT_EVENT, type DecisionMeta } from "./state.ts";
+import { briefBlocks, isComplete, receiptBlocks } from "./views.ts";
 
 const decision: DecisionMeta = {
   v: 1,
@@ -49,5 +49,30 @@ describe("brief rendering", () => {
     assert.match(text(briefBlocks(started, one)), /1 of 2 have shared/);
     assert.equal(isComplete(started, one), false);
     assert.equal(isComplete(started, [...one, { v: 1, userId: "U_SAM", text: "Can ship in Q1." }]), true);
+  });
+});
+
+describe("receipt and sign-offs", () => {
+  const p = { channel: "C1", briefTs: "1.0" };
+  const started = { ...decision, started: true };
+  const text = (b: unknown) => JSON.stringify(b);
+
+  it("the decider approves, everyone else signs", () => {
+    assert.deepEqual(signersOf(started), ["U_MAYA"]);
+  });
+
+  it("shows the button and who is waiting until everyone has signed", () => {
+    const waiting = text(receiptBlocks(p, started, [], { v: 1, decision: "Go hybrid.", signedIds: [] }));
+    assert.match(waiting, /sign_off/);
+    assert.match(waiting, /<@U_MAYA> · waiting/);
+    assert.match(waiting, /\\"channel\\":\\"C1\\"/);
+    const done = text(receiptBlocks(p, started, [], { v: 1, decision: "Go hybrid.", signedIds: ["U_MAYA"] }));
+    assert.doesNotMatch(done, /sign_off/);
+    assert.match(done, /<@U_MAYA> ✓/);
+    assert.match(done, /Final/);
+  });
+
+  it("a long Arabic decision with 8 signatures still fits in metadata", () => {
+    assert.doesNotThrow(() => metadata(RECEIPT_EVENT, { v: 1, decision: "م".repeat(500), signedIds: Array(8).fill("U0C83QDM74G") }));
   });
 });
