@@ -1,0 +1,62 @@
+{
+  "_metadata": {
+    "major_version": 2,
+    "minor_version": 1
+  },
+  "display_information": {
+    "name": "Unison (dev)",
+    "description": "Gets a team to a decision through private 1:1 chats. Development build.",
+    "background_color": "#12142E"
+  },
+  "features": {
+    "bot_user": {
+      "display_name": "Unison",
+      "always_online": true
+    },
+    "app_home": {
+      "messages_tab_enabled": true,
+      "messages_tab_read_only_enabled": false
+    },
+    "agent_view": {
+      "agent_description": "Unison talks with each person privately, shares only the constraints they approve, and drafts a decision everyone can live with.",
+      "suggested_prompts": [
+        {
+          "title": "What gets shared?",
+          "message": "What will you share with the others from this chat?"
+        },
+        {
+          "title": "Who decides?",
+          "message": "Who makes the final call, and how?"
+        }
+      ]
+    }
+  },
+  "oauth_config": {
+    "scopes": {
+      "bot": [
+        "app_mentions:read",
+        "assistant:write",
+        "channels:history",
+        "chat:write",
+        "groups:history",
+        "im:history",
+        "im:write",
+        "users:read"
+      ]
+    }
+  },
+  "settings": {
+    "event_subscriptions": {
+      "bot_events": [
+        "app_mention",
+        "message.im"
+      ]
+    },
+    "interactivity": {
+      "is_enabled": true
+    },
+    "org_deploy_enabled": false,
+    "socket_mode_enabled": true,
+    "token_rotation_enabled": false
+  }
+}

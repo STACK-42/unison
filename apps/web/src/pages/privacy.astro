@@ -1,0 +1,47 @@
+---
+// Plain-language privacy page. Slack Marketplace requires a privacy policy URL.
+// Have this reviewed by a lawyer before submitting to the Marketplace or launching paid plans.
+import Base from "../layouts/Base.astro";
+import Prose from "../components/Prose.astro";
+---
+
+<Base title="Privacy · Unison" description="How Unison handles your data, in plain words.">
+  <Prose eyebrow="Privacy" title="How Unison handles your data" updated="October 6, 2026">
+    <div class="callout">
+      <p>
+        <strong>The short version:</strong> people tell Unison things they won't say in a meeting, so we
+        collect as little as possible. Today, the only thing we hold is your email if you join the waitlist.
+      </p>
+    </div>
+
+    <h2>Where Unison is today</h2>
+    <p>
+      Unison is pre-launch. This website and its waitlist are live; the Slack app is in development. We'll
+      update this page before the app is available, and we'll email everyone on the waitlist when it changes.
+    </p>
+
+    <h2>This website and the waitlist</h2>
+    <ul>
+      <li>If you join the waitlist, we store your email address.</li>
+      <li>We use it only to tell you about Unison: early access, launch, and changes to this page.</li>
+      <li>We don't sell it or share it with advertisers.</li>
+      <li>The site runs on Cloudflare, which processes basic request data (like IP addresses) to serve and protect the site.</li>
+      <li>We don't use advertising trackers.</li>
+      <li>Want it deleted? Email <a href="mailto:hello@preunison.com">hello@preunison.com</a> and we'll remove it.</li>
+    </ul>
+
+    <h2>How the Unison Slack app is being built</h2>
+    <p>These are the commitments we're designing the app around:</p>
+    <ul>
+      <li><strong>Your words stay in your private round.</strong> Only a one-line constraint you approve is shared with anyone else.</li>
+      <li><strong>Decisions live in your Slack.</strong> Unison is built to keep its working state and Decision Receipts inside your workspace, not in a database of ours.</li>
+      <li><strong>No training on your data.</strong> We don't use your Slack data to train AI models.</li>
+      <li><strong>We'll name our AI provider.</strong> Unison uses a third-party AI model to run conversations. We'll say which one, here and in our Slack listing.</li>
+      <li><strong>Unison never decides.</strong> A named person in your team always makes the final call.</li>
+      <li><strong>Unison Private</strong> lets larger teams run Unison on their own cloud account with their own AI key, so the data never passes through us.</li>
+    </ul>
+
+    <h2>Contact</h2>
+    <p>Questions about privacy? Email <a href="mailto:hello@preunison.com">hello@preunison.com</a>.</p>
+  </Prose>
+</Base>

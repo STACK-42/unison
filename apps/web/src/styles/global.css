@@ -1,0 +1,116 @@
+/* Brand tokens: source of truth is "Unison's Octopus Branding/Unison Brand.dc.html".
+   Ratio: Abyss 60% ground · Coral 25% (Nine) · Paper 10% (records) · Biolume 5% (done only). */
+:root {
+  --abyss: #12142e;
+  --abyss-2: #1c1f45;
+  --abyss-line: #2a2d55;
+  --coral: #f0705a;
+  --coral-deep: #d9553f;
+  --biolume: #6ee7c8;
+  --biolume-deep: #4fcfaf;
+  --paper: #f5f1ea;
+  --paper-2: #e9e3d8;
+  --paper-line: #e6e0d5;
+  --white: #ffffff;
+  --ink-soft: #4a4d6e;
+  --mist: #b9bcd9;
+  --mist-2: #d9dbee;
+  --muted: #7a7d99;
+
+  --font-voice: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-record: "JetBrains Mono", ui-monospace, monospace;
+
+  --radius: 20px;
+  --max: 1200px;
+  --gutter: 32px;
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--abyss);
+  font-family: var(--font-voice);
+  font-size: 17px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+img, svg { display: block; max-width: 100%; }
+a { color: var(--coral-deep); }
+a:hover { color: var(--abyss); }
+.on-dark a { color: var(--coral); }
+.on-dark a:hover { color: var(--paper); }
+
+:focus-visible { outline: 3px solid var(--coral); outline-offset: 3px; border-radius: 4px; }
+
+.skip { position: absolute; left: -9999px; }
+.skip:focus { left: 16px; top: 16px; z-index: 100; background: var(--paper); padding: 8px 12px; }
+
+/* Layout */
+.wrap { max-width: var(--max); margin: 0 auto; }
+.section { padding: 96px var(--gutter); }
+.section.tight-top { padding-top: 0; }
+.on-dark { background: var(--abyss); color: var(--paper); }
+@media (max-width: 640px) {
+  :root { --gutter: 16px; }
+  .section { padding: 72px var(--gutter); }
+}
+
+.grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--min, 260px)), 1fr)); }
+.stack { display: flex; flex-direction: column; gap: var(--gap, 14px); }
+
+/* Type */
+.eyebrow {
+  font-family: var(--font-record);
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--coral-deep);
+}
+.on-dark .eyebrow { color: var(--biolume); }
+
+.h1 { font-size: clamp(48px, 8vw, 104px); font-weight: 800; letter-spacing: -0.05em; line-height: 0.9; margin: 0; text-wrap: balance; }
+.h2 { font-size: clamp(36px, 5vw, 60px); font-weight: 700; letter-spacing: -0.03em; line-height: 1; margin: 0; text-wrap: balance; }
+.h3 { font-size: 22px; font-weight: 700; margin: 0; line-height: 1.2; }
+.lede { font-size: 19px; line-height: 1.5; color: var(--ink-soft); margin: 0; max-width: 640px; text-wrap: pretty; }
+.on-dark .lede { color: var(--mist); }
+.body { font-size: 16px; line-height: 1.5; color: var(--ink-soft); margin: 0; text-wrap: pretty; }
+.on-dark .body { color: var(--mist); }
+.record { font-family: var(--font-record); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.section-head { display: flex; flex-direction: column; gap: 14px; max-width: 720px; margin-bottom: 48px; }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 14px 24px; border-radius: 999px; border: 2px solid transparent;
+  font: 500 16px/1 var(--font-voice); text-decoration: none; cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.btn:hover { transform: translateY(-1px); }
+.btn.btn-coral { background: var(--coral); color: var(--abyss); }
+.btn.btn-coral:hover { background: var(--paper); color: var(--abyss); }
+.btn.btn-ghost { border-color: currentColor; color: inherit; background: transparent; }
+.on-dark .btn.btn-ghost { color: var(--paper); }
+.on-dark .btn.btn-ghost:hover { background: var(--paper); color: var(--abyss); }
+.btn.btn-ink { background: var(--abyss); color: var(--paper); }
+.btn.btn-ink:hover { background: var(--coral); color: var(--abyss); }
+
+/* Cards */
+.card { border-radius: var(--radius); padding: 32px 28px; }
+.card-paper { background: var(--white); border: 2px solid var(--paper-line); }
+.card-deep { background: var(--abyss-2); }
+.big-num { font-size: 56px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; color: var(--coral); }
+
+/* Reveal on scroll (enabled by a script in Base.astro) */
+.js .reveal { opacity: 0; transform: translateY(16px); transition: opacity 0.6s ease, transform 0.6s ease; }
+.js .reveal.is-in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .js .reveal { opacity: 1; transform: none; transition: none; }
+}

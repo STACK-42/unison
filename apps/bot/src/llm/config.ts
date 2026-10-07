@@ -1,0 +1,92 @@
+import type { ProviderName } from "./types.ts";
+
+export type AppEnv = "testing" | "production";
+
+export interface ProviderConfig {
+  name: ProviderName;
+  model: string;
+  apiKey: string;
+}
+
+export interface LlmConfig {
+  appEnv: AppEnv;
+  chain: ProviderConfig[];
+  /** Providers dropped from the chain because their API key is missing. */
+  skipped: ProviderName[];
+}
+
+type Env = Record<string, string | undefined>;
+
+const ALL: readonly ProviderName[] = ["anthropic", "gemini", "groq", "fake"];
+
+const DEFAULT_CHAIN: Record<AppEnv, ProviderName[]> = {
+  testing: ["gemini", "groq", "fake"],
+  production: ["anthropic"],
+};
+
+const DEFAULT_MODEL: Record<ProviderName, string> = {
+  anthropic: "claude-opus-5-5",
+  gemini: "gemini-3.5-flash-lite",
+  groq: "openai/gpt-oss-120b",
+  fake: "fake-scripted",
+};
+
+const KEY_VAR: Record<ProviderName, string | null> = {
+  anthropic: "ANTHROPIC_API_KEY",
+  gemini: "GEMINI_API_KEY",
+  groq: "GROQ_API_KEY",
+  fake: null,
+};
+
+// Free tiers (Gemini, Groq) may use prompts for training, and fake replies are nonsense,
+// so neither may ever see real Slack data. Production is Anthropic-only until we decide otherwise.
+const ALLOWED: Record<AppEnv, ReadonlySet<ProviderName>> = {
+  testing: new Set(["gemini", "groq", "fake"]),
+  production: new Set(["anthropic"]),
+};
+
+const looksAnthropic = (model: string) => /claude|anthropic/i.test(model);
+
+export function loadLlmConfig(env: Env = process.env): LlmConfig {
+  const appEnv = env.APP_ENV ?? "testing";
+  if (appEnv !== "testing" && appEnv !== "production") {
+    throw new Error(`APP_ENV must be "testing" or "production", got "${appEnv}".`);
+  }
+
+  const names = env.LLM_PROVIDERS
+    ? env.LLM_PROVIDERS.split(",").map((s) => s.trim()).filter(Boolean)
+    : DEFAULT_CHAIN[appEnv];
+
+  const chain: ProviderConfig[] = [];
+  const skipped: ProviderName[] = [];
+  for (const raw of names) {
+    if (!ALL.includes(raw as ProviderName)) {
+      throw new Error(`Unknown LLM provider "${raw}". Use one of: ${ALL.join(", ")}.`);
+    }
+    const name = raw as ProviderName;
+    if (!ALLOWED[appEnv].has(name)) {
+      throw new Error(
+        appEnv === "testing"
+          ? `Provider "${name}" is not allowed when APP_ENV=testing. Testing must never call Anthropic.`
+          : `Provider "${name}" is not allowed when APP_ENV=production. Production may only use: ${[...ALLOWED.production].join(", ")}.`,
+      );
+    }
+    const model = env[`${name.toUpperCase()}_MODEL`] ?? DEFAULT_MODEL[name];
+    if (appEnv === "testing" && looksAnthropic(model)) {
+      throw new Error(`Model "${model}" looks like an Anthropic model, which is not allowed when APP_ENV=testing.`);
+    }
+    const keyVar = KEY_VAR[name];
+    const apiKey = keyVar ? env[keyVar] ?? "" : "";
+    if (keyVar && !apiKey) {
+      if (appEnv === "production") throw new Error(`${keyVar} is required when APP_ENV=production.`);
+      skipped.push(name);
+      continue;
+    }
+    chain.push({ name, model, apiKey });
+  }
+
+  if (chain.length === 0) {
+    throw new Error(`No usable LLM provider. Set an API key for one of: ${names.join(", ")}, or add "fake".`);
+  }
+  return { appEnv, chain, skipped };
+}

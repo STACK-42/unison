@@ -1,0 +1,45 @@
+---
+import Octo from "./Octo.astro";
+---
+
+<header class="site-header on-dark">
+  <div class="wrap bar">
+    <a href="/" class="logo" aria-label="Unison home">
+      <span class="mark"><Octo /></span>
+      <span>unison</span>
+    </a>
+    <nav aria-label="Main">
+      <a href="/demo" class="hide-sm">Demo</a>
+      <a href="/#how" class="hide-sm">How it works</a>
+      <a href="/#trust" class="hide-sm">Trust</a>
+      <a href="/#pricing" class="hide-sm">Pricing</a>
+      <a href="/#waitlist" class="btn btn-coral cta">Join the waitlist</a>
+    </nav>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: sticky; top: 0; z-index: 50;
+    padding: 14px var(--gutter);
+    background: rgba(18, 20, 46, 0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--abyss-line);
+  }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .logo {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-size: 26px; font-weight: 800; letter-spacing: -0.04em;
+    color: var(--paper); text-decoration: none;
+  }
+  .logo:hover { color: var(--paper); }
+  .mark {
+    width: 34px; height: 34px; border-radius: 9px; background: var(--coral); color: var(--abyss);
+    display: inline-flex; align-items: center; justify-content: center; font-size: 26px; line-height: 0;
+  }
+  nav { display: flex; align-items: center; gap: 24px; }
+  nav a:not(.btn) { color: var(--mist); text-decoration: none; font-size: 15px; }
+  nav a:not(.btn):hover { color: var(--paper); }
+  .cta { padding: 10px 18px; font-size: 15px; }
+  @media (max-width: 760px) { .hide-sm { display: none; } }
+</style>

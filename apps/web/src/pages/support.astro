@@ -1,0 +1,37 @@
+---
+// Support page. Slack Marketplace requires a support URL.
+import Base from "../layouts/Base.astro";
+import Prose from "../components/Prose.astro";
+---
+
+<Base title="Support · Unison" description="Get help with Unison.">
+  <Prose eyebrow="Support" title="We're a message away">
+    <div class="callout">
+      <p>
+        Email <a href="mailto:hello@preunison.com"><strong>hello@preunison.com</strong></a>. The founders
+        read every message.
+      </p>
+    </div>
+
+    <h2>Common questions</h2>
+
+    <p><strong>Can I use Unison today?</strong><br />
+      Not yet. We're bringing it to a small group of teams first.
+      <a href="/#waitlist">Join the waitlist</a> to be one of them.</p>
+
+    <p><strong>Which chat tools does it work with?</strong><br />
+      Slack first. Microsoft Teams and Google Chat are on our list.</p>
+
+    <p><strong>Does Unison make the decision?</strong><br />
+      No. A named person on your team always makes the call. Unison runs the private rounds and drafts the
+      options; humans sign.</p>
+
+    <p><strong>Will my teammates see what I told Unison?</strong><br />
+      No. Only a one-line constraint that you approve leaves your private round. See our
+      <a href="/privacy">privacy page</a>.</p>
+
+    <p><strong>How much does it cost?</strong><br />
+      $12 per active participant per month, and your first 3 decisions are free.
+      <a href="/#pricing">See pricing</a>.</p>
+  </Prose>
+</Base>

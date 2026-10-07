@@ -1,0 +1,61 @@
+---
+// Nine, the Unison octopus. Ported from "Unison's Octopus Branding/Octo.dc.html".
+// Sized in em: set font-size on a parent to scale it, and color to tint the body.
+// All four eye states are rendered and CSS shows the one named in data-eyes,
+// so scripts can change Nine's mood by updating that single attribute.
+interface Props {
+  eyes?: "open" | "side" | "closed" | "happy";
+  class?: string;
+  id?: string;
+}
+const { eyes = "open", class: className, id } = Astro.props;
+---
+
+<span class:list={["octo", className]} data-eyes={eyes} id={id} aria-hidden="true">
+  <span class="head">
+    <span class="eyes">
+      <span class="eye ball"><span class="pupil"></span></span>
+      <span class="eye ball"><span class="pupil"></span></span>
+      <span class="eye lid"><span></span></span>
+      <span class="eye lid"><span></span></span>
+      <span class="eye arc"><span></span></span>
+      <span class="eye arc"><span></span></span>
+    </span>
+  </span>
+  <span class="arms">
+    <span style="height:.3em;transform:rotate(26deg);transform-origin:top right"></span>
+    <span style="height:.36em;transform:rotate(9deg);transform-origin:top"></span>
+    <span style="height:.33em"></span>
+    <span style="height:.36em;transform:rotate(-9deg);transform-origin:top"></span>
+    <span style="height:.3em;transform:rotate(-26deg);transform-origin:top left"></span>
+  </span>
+</span>
+
+<style>
+  .octo {
+    display: inline-flex; flex-direction: column; align-items: center;
+    width: 1em; height: 1em; position: relative; line-height: 0;
+    transition: color 0.4s ease;
+  }
+  .head {
+    display: block; width: 0.76em; height: 0.58em; margin-top: 0.04em; position: relative;
+    background: currentColor; border-radius: 0.38em 0.38em 0.26em 0.26em;
+  }
+  .eyes { position: absolute; top: 0.25em; left: 0; right: 0; display: flex; justify-content: center; gap: 0.12em; }
+  .eye { display: none; width: 0.15em; height: 0.17em; align-items: center; justify-content: center; }
+  .ball { border-radius: 50%; background: #f5f1ea; transition: padding 0.25s ease; }
+  .pupil { display: block; width: 0.075em; height: 0.075em; border-radius: 50%; background: #12142e; }
+  .lid > span { display: block; width: 0.15em; height: 0.035em; border-radius: 0.02em; background: #f5f1ea; }
+  .arc > span {
+    display: block; width: 0.15em; height: 0.08em; box-sizing: border-box;
+    border: 0.035em solid #f5f1ea; border-bottom: none; border-radius: 0.1em 0.1em 0 0;
+  }
+  [data-eyes="open"] .ball,
+  [data-eyes="side"] .ball,
+  [data-eyes="closed"] .lid,
+  [data-eyes="happy"] .arc { display: flex; }
+  [data-eyes="side"] .ball { justify-content: flex-end; padding: 0 0.015em; }
+
+  .arms { display: flex; justify-content: center; gap: 0.03em; margin-top: -0.03em; width: 0.8em; }
+  .arms > span { display: block; width: 0.115em; background: currentColor; border-radius: 0 0 0.06em 0.06em; }
+</style>

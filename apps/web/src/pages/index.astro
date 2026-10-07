@@ -1,0 +1,446 @@
+---
+import Base from "../layouts/Base.astro";
+import Octo from "../components/Octo.astro";
+import WaitlistForm from "../components/WaitlistForm.astro";
+
+// Example round shown in the demo. Acme Co. is fictional (same example as the pitch deck).
+const rounds = [
+  {
+    initials: "JR",
+    name: "Jo R.",
+    role: "Product",
+    said: "Honestly, I just need the January 15 launch date to hold.",
+    constraint: "Jan 15 launch must hold",
+  },
+  {
+    initials: "PN",
+    name: "Priya N.",
+    role: "Billing",
+    said: "If we flip billing without testing, renewals break. I need two weeks.",
+    constraint: "Billing needs 2 weeks of testing",
+  },
+  {
+    initials: "MO",
+    name: "Marcus O.",
+    role: "Sales",
+    said: "Small teams won't sign annual on day one. I need monthly for trials.",
+    constraint: "Sales needs monthly for small trials",
+  },
+];
+---
+
+<Base>
+  <!-- Hero -->
+  <section class="section on-dark hero">
+    <div class="wrap hero-grid">
+      <div class="stack" style="--gap:28px">
+        <div class="eyebrow">A Slack app · Private beta soon</div>
+        <h1 class="h1">Decisions, without the meeting.</h1>
+        <p class="lede">
+          Need the team to agree? Tag <strong class="tag">@Unison</strong> in Slack. It asks everyone,
+          privately and at the same time, what they really need, then hands you one signed decision. No
+          60-minute call. No 47-reply thread.
+        </p>
+        <div class="actions">
+          <a class="btn btn-coral" href="#waitlist">Join the waitlist</a>
+          <a class="btn btn-ghost" href="/demo">Try the live demo</a>
+        </div>
+      </div>
+      <div class="hero-art">
+        <div class="halo"></div>
+        <div class="hero-octo"><Octo eyes="open" id="hero-octo" /></div>
+        <div class="mood record" id="hero-mood" aria-hidden="true">Meet Nine</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Problem -->
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="eyebrow">The problem</div>
+        <h2 class="h2">Decisions stall because people don't say what they really think</h2>
+      </div>
+      <div class="grid" style="--min:280px">
+        <div class="card card-paper stack reveal">
+          <div class="record">Option 1 · The meeting</div>
+          <p class="h3">Six people, one hour. Two of them talk.</p>
+          <p class="body">The person who knows the answer stays quiet because the VP already spoke.</p>
+        </div>
+        <div class="card card-paper stack reveal">
+          <div class="record">Option 2 · The thread</div>
+          <p class="h3">47 replies. No owner, no deadline.</p>
+          <p class="body">Every new reply reopens the question.</p>
+        </div>
+        <div class="card card-paper stack reveal">
+          <div class="record">Four weeks later</div>
+          <p class="h3">"Wait, did we ever decide this?"</p>
+          <p class="body">Nobody wrote it down, so the team pays for the same decision twice.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section class="section tight-top" id="how">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="eyebrow">How it works</div>
+        <h2 class="h2">Three steps, all inside Slack</h2>
+        <p class="lede">
+          A human facilitator listens to one person at a time. Unison listens to everyone at once, and
+          remembers all of it.
+        </p>
+      </div>
+      <ol class="steps grid" style="--min:280px">
+        <li class="step reveal">
+          <div class="step-top"><span class="big-num">01</span><span class="record">30 seconds</span></div>
+          <p class="h3">Tag @Unison</p>
+          <p class="body">On any stuck thread. Unison drafts the question, the options, who decides and the deadline.</p>
+        </li>
+        <li class="step reveal">
+          <div class="step-top"><span class="big-num">02</span><span class="record">5 min each</span></div>
+          <p class="h3">Private rounds</p>
+          <p class="body">Each person chats one-on-one with Unison, at the same time. What would make this fail? What do you need?</p>
+        </li>
+        <li class="step reveal">
+          <div class="step-top"><span class="big-num">03</span><span class="record">Under 24 hours</span></div>
+          <p class="h3">Sign-off</p>
+          <p class="body">A named person approves. Everyone else confirms "I can live with this." Done.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- Demo -->
+  <section class="section on-dark" id="demo">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="eyebrow">See it</div>
+        <h2 class="h2">Every private round runs at once. Only constraints come back.</h2>
+        <p class="lede">
+          Each person talks to Unison alone. Unison proposes a one-line constraint, the person approves it,
+          and only that line reaches the Receipt. Your words stay in your round.
+        </p>
+      </div>
+
+      <div class="rounds grid" style="--min:300px">
+        {
+          rounds.map((r, i) => (
+            <div class="round reveal">
+              <div class="round-head">
+                <span class="round-title">Unison</span>
+                <span class="pill">PRIVATE ROUND</span>
+                <span class="who record">{r.role}</span>
+              </div>
+              <div class="msgs">
+                <div class="msg">
+                  <span class="avatar nine-av"><Octo eyes="side" /></span>
+                  <div class="stack" style="--gap:4px">
+                    <div class="msg-name">Unison <span class="muted">· #pricing-change</span></div>
+                    <div>Only you'll see this. Moving Pro to annual-only before Q1: what would make this fail?</div>
+                  </div>
+                </div>
+                <div class="msg">
+                  <span class="avatar person">{r.initials}</span>
+                  <div class="stack" style="--gap:4px">
+                    <div class="msg-name">{r.name}</div>
+                    <div>{r.said}</div>
+                  </div>
+                </div>
+                <div class="msg">
+                  <span class="avatar nine-av"><Octo eyes="open" /></span>
+                  <div class="stack" style="--gap:10px; flex:1">
+                    <div class="msg-name">Unison</div>
+                    <div class="chip">
+                      <span class="record">I'll share this constraint</span>
+                      <span class="chip-text">{r.constraint}</span>
+                    </div>
+                    {i === 0 ? (
+                      <div class="choices">
+                        <span class="choice solid">Approve</span>
+                        <span class="choice">Edit</span>
+                      </div>
+                    ) : (
+                      <div class="record approved">● Approved</div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))
+        }
+      </div>
+
+      <div class="flow reveal" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </div>
+
+      <article class="receipt reveal" aria-label="Example Decision Receipt">
+        <div class="receipt-top">
+          <div class="stack" style="--gap:4px">
+            <div class="receipt-title">Decision Receipt</div>
+            <div class="record" style="color:var(--mist)">#pricing-change · Acme Co. · Example</div>
+          </div>
+          <div class="seal"><Octo eyes="happy" /></div>
+        </div>
+        <div class="receipt-body">
+          <div class="stack" style="--gap:6px">
+            <div class="record">Question</div>
+            <div class="q">Move Pro to annual-only before Q1?</div>
+          </div>
+          <div class="stack" style="--gap:6px">
+            <div class="record">Decision</div>
+            <div class="decision">Annual by default, monthly at +20%</div>
+          </div>
+          <div class="stack" style="--gap:8px">
+            <div class="record">Constraints (approved by each person)</div>
+            <ul class="constraints">
+              {rounds.map((r) => <li>{r.constraint}</li>)}
+            </ul>
+          </div>
+        </div>
+        <div class="receipt-foot">
+          <div>Decider · Sam K. <span class="signal">● Signed off</span></div>
+          <div class="muted-light">Can live with it <strong class="signal">5 of 5</strong></div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- Why it works -->
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="eyebrow">Why it works</div>
+        <h2 class="h2">Remove the audience, and people tell you what they need</h2>
+      </div>
+      <div class="grid" style="--min:320px">
+        <figure class="card card-paper stack quote reveal">
+          <div class="record">In the meeting · a position</div>
+          <blockquote>"We should go annual-only. I proposed it, and I'm sticking with it."</blockquote>
+        </figure>
+        <figure class="card stack quote need reveal">
+          <div class="record">With Unison · a need</div>
+          <blockquote>"Honestly, I just need the January 15 launch date to hold."</blockquote>
+        </figure>
+      </div>
+      <p class="lede punch reveal">Positions can't be reconciled. Needs usually can.</p>
+    </div>
+  </section>
+
+  <!-- Trust -->
+  <section class="section tight-top" id="trust">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="eyebrow">Trust</div>
+        <h2 class="h2">Built so you don't have to take our word for it</h2>
+        <p class="lede">People tell Unison what they won't say in a meeting. So privacy isn't a setting. It's how Unison is built.</p>
+      </div>
+      <div class="trust grid" style="--min:250px">
+        <div class="trust-cell reveal">
+          <div class="record">Never decides</div>
+          <p class="h3">A named person makes the call</p>
+          <p class="body">Unison drafts and organizes. A human decider signs. Always.</p>
+        </div>
+        <div class="trust-cell reveal">
+          <div class="record">You approve</div>
+          <p class="h3">Your constraints, never your words</p>
+          <p class="body">Nothing from your private round is shared until you approve the exact line.</p>
+        </div>
+        <div class="trust-cell reveal">
+          <div class="record">Lives in your Slack</div>
+          <p class="h3">Decisions stay in your workspace</p>
+          <p class="body">Unison is built to keep Receipts in your Slack, not on our servers. We don't train AI on your Slack data.</p>
+        </div>
+        <div class="trust-cell reveal">
+          <div class="record">Your cloud, if you want</div>
+          <p class="h3">Unison Private</p>
+          <p class="body">For larger teams: run Unison on your own cloud account with your own AI key.</p>
+        </div>
+      </div>
+      <p class="body more reveal">The details are in our <a href="/privacy">privacy page</a>, in plain words.</p>
+    </div>
+  </section>
+
+  <!-- Why an octopus -->
+  <section class="section on-dark">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="eyebrow">Meet Nine</div>
+        <h2 class="h2">Why an octopus</h2>
+        <p class="lede">The octopus is the only animal built the way Unison works.</p>
+      </div>
+      <div class="grid" style="--min:250px">
+        <div class="card card-deep stack reveal">
+          <div class="big-num">9</div>
+          <p class="h3">Nine brains</p>
+          <p class="body">One central brain and one in each arm. Unison runs every private round at the same time.</p>
+        </div>
+        <div class="card card-deep stack reveal">
+          <div class="big-num">1:1</div>
+          <p class="h3">Arms that work alone</p>
+          <p class="body">Each arm acts on its own and reports back. Each person talks privately; only constraints return.</p>
+        </div>
+        <div class="card card-deep stack reveal">
+          <div class="big-num">Ink</div>
+          <p class="h3">The signature</p>
+          <p class="body">Every Decision Receipt is sealed in Unison ink. The seal is our proof mark.</p>
+        </div>
+        <div class="card card-deep stack reveal">
+          <div class="big-num">~</div>
+          <p class="h3">Camouflage</p>
+          <p class="body">It blends into wherever it lives. Unison lives in your chat. Nothing new to learn.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pricing -->
+  <section class="section" id="pricing">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="eyebrow">Pricing</div>
+        <h2 class="h2">Pays for itself with one decision</h2>
+      </div>
+      <div class="pricing grid" style="--min:320px">
+        <div class="card price reveal">
+          <div class="record" style="color:var(--mist)">Per active participant</div>
+          <div class="amount"><span>$12</span><small>/ month</small></div>
+          <ul class="ticks">
+            <li>Your first 3 decisions are free</li>
+            <li>Pay only for people who joined a decision that month</li>
+            <li>40 people = $480 a month</li>
+          </ul>
+          <a class="btn btn-coral" href="#waitlist">Join the waitlist</a>
+        </div>
+        <div class="card card-paper stack reveal">
+          <div class="record">What one stuck decision costs</div>
+          <div class="math">
+            <div><span>6 people in a 1-hour meeting</span><b>6h</b></div>
+            <div><span>Follow-ups, combined</span><b>+ 4h</b></div>
+            <div><span>Loaded cost per person-hour</span><b>× $75</b></div>
+            <div class="total"><span>Per stuck decision</span><b>$750</b></div>
+          </div>
+          <p class="body">With Unison: about 5 minutes each, around 30 minutes of total team time, and no calendar invite.</p>
+          <p class="record" style="text-transform:none;letter-spacing:0">$750 is our estimate from the inputs shown.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Waitlist -->
+  <section class="section on-dark" id="waitlist">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow">Early access</div>
+        <h2 class="h2">Every team has a decision stuck right now.</h2>
+        <p class="lede">We close it by tomorrow. Join the waitlist and we'll bring Unison to your Slack first.</p>
+      </div>
+      <WaitlistForm />
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero { padding-top: 72px; padding-bottom: 96px; overflow: hidden; }
+  .hero-grid { display: grid; gap: 48px; align-items: center; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); }
+  .tag { color: var(--coral); font-weight: 700; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  .hero-art { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 380px; gap: 40px; }
+  .halo { position: absolute; top: 50%; left: 50%; translate: -50% -60%; width: min(100%, 380px); aspect-ratio: 1; border-radius: 50%; background: var(--abyss-2); }
+  .hero-octo { position: relative; font-size: clamp(200px, 26vw, 300px); color: var(--coral); line-height: 0; }
+  .hero-octo :global(.octo[data-eyes="happy"]) { color: var(--biolume); }
+  .mood { position: relative; color: var(--mist); min-height: 1em; }
+
+  .steps { list-style: none; padding: 0; margin: 0; }
+  .step { display: flex; flex-direction: column; gap: 14px; padding: 28px; border-top: 3px solid var(--abyss); }
+  .step-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+
+  /* Demo */
+  .rounds { align-items: stretch; }
+  .round { background: var(--white); color: var(--abyss); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
+  .round-head { padding: 14px 18px; border-bottom: 1px solid var(--paper-line); display: flex; align-items: center; gap: 10px; }
+  .round-title { font-size: 15px; font-weight: 700; }
+  .pill { font-family: var(--font-record); font-size: 11px; padding: 3px 8px; border-radius: 6px; background: var(--abyss); color: var(--biolume); }
+  .who { margin-left: auto; }
+  .msgs { padding: 20px 18px; display: flex; flex-direction: column; gap: 18px; font-size: 15px; line-height: 1.45; }
+  .msg { display: flex; gap: 12px; }
+  .msg-name { font-size: 14px; font-weight: 700; }
+  .muted { font-weight: 400; color: var(--muted); }
+  .avatar { flex: none; width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; line-height: 0; }
+  .nine-av { background: var(--abyss); color: var(--coral); font-size: 27px; }
+  .person { background: #d8d2c6; color: var(--ink-soft); font-size: 13px; font-weight: 700; line-height: 1; }
+  .chip { background: var(--paper); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+  .chip-text { font-size: 16px; font-weight: 500; }
+  .choices { display: flex; gap: 8px; flex-wrap: wrap; }
+  .choice { padding: 8px 14px; border-radius: 999px; border: 1.5px solid var(--abyss); font-size: 14px; font-weight: 500; }
+  .choice.solid { background: var(--abyss); color: var(--paper); }
+  .approved { color: #2f9c81; }
+
+  .flow { display: flex; justify-content: center; gap: 10px; padding: 28px 0; }
+  .flow span { width: 8px; height: 8px; border-radius: 50%; background: var(--coral); opacity: 0.35; animation: pulse 1.6s infinite ease-in-out; }
+  .flow span:nth-child(2) { animation-delay: 0.2s; }
+  .flow span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes pulse { 50% { opacity: 1; transform: translateY(4px); } }
+  @media (prefers-reduced-motion: reduce) { .flow span { animation: none; opacity: 0.7; } }
+
+  .receipt { max-width: 760px; margin: 0 auto; background: var(--abyss-2); border: 1px solid var(--abyss-line); border-radius: var(--radius); padding: 32px; display: flex; flex-direction: column; gap: 24px; }
+  .receipt-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+  .receipt-title { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+  .seal { flex: none; width: 76px; height: 76px; border-radius: 50%; border: 2px dashed var(--biolume); color: var(--biolume); display: flex; align-items: center; justify-content: center; font-size: 46px; line-height: 0; transform: rotate(-10deg); }
+  .receipt-body { display: flex; flex-direction: column; gap: 20px; }
+  .q { font-size: 18px; }
+  .decision { font-size: clamp(22px, 3vw, 28px); font-weight: 700; color: var(--coral); letter-spacing: -0.01em; }
+  .constraints { margin: 0; padding: 0; list-style: none; color: var(--mist-2); line-height: 1.7; }
+  .constraints li::before { content: "– "; }
+  .receipt-foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding-top: 18px; border-top: 1px solid var(--abyss-line); font-size: 15px; }
+  .signal { color: var(--biolume); }
+  .muted-light { color: var(--mist); }
+
+  /* Why it works */
+  .quote { margin: 0; }
+  .quote blockquote { margin: 0; font-size: clamp(22px, 2.6vw, 28px); font-weight: 500; line-height: 1.25; letter-spacing: -0.01em; }
+  .need { background: var(--coral); }
+  .need .record { color: var(--abyss); }
+  .punch { margin-top: 32px; font-size: 22px; color: var(--abyss); font-weight: 500; }
+
+  /* Trust */
+  .trust { gap: 2px; background: var(--abyss); border: 2px solid var(--abyss); border-radius: var(--radius); overflow: hidden; }
+  .trust-cell { background: var(--paper); padding: 32px 28px; display: flex; flex-direction: column; gap: 12px; }
+  .trust-cell .record { color: var(--coral-deep); }
+  .more { margin-top: 24px; }
+
+  /* Pricing */
+  .price { background: var(--abyss); color: var(--paper); display: flex; flex-direction: column; gap: 20px; align-items: flex-start; }
+  .amount { display: flex; align-items: baseline; gap: 10px; }
+  .amount span { font-size: clamp(72px, 9vw, 104px); font-weight: 800; letter-spacing: -0.05em; line-height: 0.9; color: var(--coral); }
+  .amount small { font-size: 20px; color: var(--mist); }
+  .ticks { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; color: var(--mist-2); }
+  .ticks li::before { content: "●"; color: var(--coral); margin-right: 10px; font-size: 10px; vertical-align: 2px; }
+  .math { display: flex; flex-direction: column; font-family: var(--font-record); font-size: 14px; }
+  .math div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--paper-line); }
+  .math span { color: var(--ink-soft); }
+  .math .total { border-bottom: none; font-size: 18px; }
+  .math .total b { color: var(--coral-deep); }
+</style>
+
+<script>
+  // Nine cycles through its moods in the hero: listening, thinking, signed.
+  const octo = document.getElementById("hero-octo");
+  const label = document.getElementById("hero-mood");
+  const moods = [
+    ["open", "Meet Nine"],
+    ["side", "Listening · private rounds"],
+    ["closed", "Thinking · merging constraints"],
+    ["happy", "Signed · Receipt posted"],
+  ] as const;
+  if (octo && label && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    let i = 0;
+    setInterval(() => {
+      i = (i + 1) % moods.length;
+      octo.dataset.eyes = moods[i][0];
+      label.textContent = moods[i][1];
+    }, 2200);
+  }
+</script>

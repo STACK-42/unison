@@ -1,0 +1,35 @@
+---
+// Shell for text pages (privacy, support): dark title band, then readable paper column.
+interface Props {
+  eyebrow: string;
+  title: string;
+  updated?: string;
+}
+const { eyebrow, title, updated } = Astro.props;
+---
+
+<section class="section on-dark head">
+  <div class="wrap stack" style="--gap:18px">
+    <div class="eyebrow">{eyebrow}</div>
+    <h1 class="h2">{title}</h1>
+    {updated && <div class="record" style="color:var(--mist)">Last updated · {updated}</div>}
+  </div>
+</section>
+<section class="section">
+  <div class="wrap"><div class="prose">
+    <slot />
+  </div></div>
+</section>
+
+<style>
+  .head { padding-top: 72px; padding-bottom: 72px; }
+  .prose { max-width: 720px; }
+  .prose :global(h2) { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; margin: 48px 0 12px; }
+  .prose :global(h2:first-child) { margin-top: 0; }
+  .prose :global(p),
+  .prose :global(li) { font-size: 17px; line-height: 1.6; color: var(--ink-soft); }
+  .prose :global(ul) { padding-left: 20px; }
+  .prose :global(strong) { color: var(--abyss); }
+  .prose :global(.callout) { background: var(--white); border: 2px solid var(--paper-line); border-radius: var(--radius); padding: 24px 28px; }
+  .prose :global(.callout p) { margin: 0; }
+</style>

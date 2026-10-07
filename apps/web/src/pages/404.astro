@@ -1,0 +1,21 @@
+---
+import Base from "../layouts/Base.astro";
+import Octo from "../components/Octo.astro";
+---
+
+<Base title="Not found · Unison">
+  <section class="section on-dark lost">
+    <div class="wrap stack" style="--gap:24px; align-items:flex-start">
+      <div class="octo-big"><Octo eyes="closed" /></div>
+      <div class="eyebrow">404</div>
+      <h1 class="h2">Nine looked everywhere. Nothing here.</h1>
+      <a class="btn btn-coral" href="/">Back to the start</a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .lost { min-height: 70vh; display: flex; align-items: center; }
+  .lost .wrap { width: 100%; }
+  .octo-big { font-size: 160px; color: var(--coral); line-height: 0; }
+</style>

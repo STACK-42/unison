@@ -1,0 +1,973 @@
+---
+// Interactive demo: you play the head of product while Unison runs 5 private chats in parallel.
+// The four teammates and Unison's replies are scripted; free-typed answers fall back to neutral replies.
+// Flow: intro → #leadership channel → deliberation (your private chat | hub pulse) → Decision Receipt.
+import Base from "../layouts/Base.astro";
+import Octo from "../components/Octo.astro";
+---
+
+<Base
+  title="Live demo · Unison"
+  description="Sit in on a decision. Chat privately with Unison while it talks to four other leaders at once and gets the team to a signed plan."
+>
+  <div class="demo">
+    <!-- Progress bar -->
+    <div class="progress">
+      <div class="wrap progress-row">
+        <nav class="steps" aria-label="Demo progress">
+          <span class="step" data-step="1">1 · Tag</span>
+          <span class="step" data-step="2">2 · Private chats</span>
+          <span class="step" data-step="3">3 · Consensus</span>
+          <span class="step" data-step="4">4 · Receipt</span>
+        </nav>
+        <span class="badge record" id="badge"><span class="d"></span><span id="badgeTxt">Interactive · simulated team</span></span>
+      </div>
+    </div>
+
+    <!-- INTRO -->
+    <section id="s-intro" class="section on-dark intro-sec">
+      <div class="wrap intro">
+        <div class="stack" style="--gap:24px">
+          <span class="eyebrow">Live demo · about 3 minutes</span>
+          <h1 class="h1 intro-h">Your 2027 go-to-market plan. Five leaders. <em>No offsite.</em></h1>
+          <p class="lede">
+            You're the head of product at Acme. The leadership team has argued for three weeks about how to sell
+            next year: outbound sales or product-led growth. Chat privately with Unison while it talks to everyone
+            else at the same time, settles the disagreement, and gets the team to a plan.
+          </p>
+          <div class="actions">
+            <button class="btn btn-coral" id="goSeat">Take your seat →</button>
+          </div>
+          <p class="body fine">Your four teammates are simulated. Pick a suggested answer or type your own.</p>
+        </div>
+        <div class="models">
+          <div class="model">
+            <svg viewBox="0 0 200 150" role="img" aria-label="Group chat: everyone talks to everyone, lines cross in all directions">
+              <g class="m-chaos">
+                <line x1="40" y1="30" x2="160" y2="30" /><line x1="40" y1="30" x2="160" y2="120" /><line x1="40" y1="30" x2="40" y2="120" /><line x1="40" y1="30" x2="100" y2="75" />
+                <line x1="160" y1="30" x2="40" y2="120" /><line x1="160" y1="30" x2="160" y2="120" /><line x1="160" y1="30" x2="100" y2="75" />
+                <line x1="40" y1="120" x2="160" y2="120" /><line x1="40" y1="120" x2="100" y2="75" /><line x1="160" y1="120" x2="100" y2="75" />
+              </g>
+              <g class="m-node">
+                <circle cx="40" cy="30" r="14" /><circle cx="160" cy="30" r="14" /><circle cx="40" cy="120" r="14" /><circle cx="160" cy="120" r="14" /><circle cx="100" cy="75" r="14" />
+              </g>
+            </svg>
+            <b>Today: everyone at once</b>
+            <span class="body small">One conversation, taken in turns. The loudest voice sets the agenda.</span>
+          </div>
+          <div class="model us">
+            <svg viewBox="0 0 200 150" role="img" aria-label="Unison: each person talks one-on-one with Unison in the middle">
+              <g class="m-spoke">
+                <line x1="100" y1="75" x2="40" y2="30" /><line x1="100" y1="75" x2="160" y2="30" /><line x1="100" y1="75" x2="40" y2="120" /><line x1="100" y1="75" x2="160" y2="120" /><line x1="100" y1="75" x2="100" y2="140" />
+              </g>
+              <g class="m-node">
+                <circle cx="40" cy="30" r="12" /><circle cx="160" cy="30" r="12" /><circle cx="40" cy="120" r="12" /><circle cx="160" cy="120" r="12" /><circle cx="100" cy="140" r="9" />
+              </g>
+              <circle cx="100" cy="75" r="22" fill="#F0705A" />
+              <!-- Nine, same geometry as favicon.svg -->
+              <g transform="translate(82.4 58.5) scale(0.55)">
+                <g fill="#12142E">
+                  <path d="M19.8 33.6V24a12.2 12.2 0 0 1 24.4 0v9.6a4 4 0 0 1-4 4H23.8a4 4 0 0 1-4-4z" />
+                  <rect x="17.4" y="36" width="3.8" height="10" rx="1.9" transform="rotate(26 21.2 36)" />
+                  <rect x="23.9" y="36" width="3.8" height="12" rx="1.9" transform="rotate(9 25.8 36)" />
+                  <rect x="30.1" y="36" width="3.8" height="11" rx="1.9" />
+                  <rect x="36.3" y="36" width="3.8" height="12" rx="1.9" transform="rotate(-9 38.2 36)" />
+                  <rect x="42.8" y="36" width="3.8" height="10" rx="1.9" transform="rotate(-26 42.8 36)" />
+                </g>
+                <ellipse cx="27.2" cy="28.4" rx="2.6" ry="2.9" fill="#F5F1EA" /><ellipse cx="36.8" cy="28.4" rx="2.6" ry="2.9" fill="#F5F1EA" />
+                <circle cx="27.2" cy="28.4" r="1.25" fill="#12142E" /><circle cx="36.8" cy="28.4" r="1.25" fill="#12142E" />
+              </g>
+            </svg>
+            <b>Unison: one-on-one, in parallel</b>
+            <span class="body small">Everyone talks privately at the same time. Unison routes what matters between them.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHANNEL -->
+    <section id="s-channel" class="section stage" hidden>
+      <div class="wrap">
+        <div class="win channel">
+          <div class="win-h"><span class="ch"># leadership</span><span class="record">Acme · 6 members</span></div>
+          <div class="win-b" id="chan"></div>
+        </div>
+        <div id="finale"></div>
+      </div>
+    </section>
+
+    <!-- DELIBERATION -->
+    <section id="s-delib" class="section stage" hidden>
+      <div class="wrap">
+        <div class="section-head" style="margin-bottom:28px">
+          <span class="eyebrow">Private chats · running in parallel</span>
+          <h2 class="h2 stage-title">You talk to Unison. So does everyone else, at the same time.</h2>
+          <p class="lede">
+            You never see anyone else's words, and they never see yours. Unison passes along only what helps the
+            group decide. Watch the hub.
+          </p>
+        </div>
+        <div class="delib">
+          <div class="chat">
+            <div class="chat-h">
+              <span class="nine-av"><Octo eyes="side" /></span>
+              <div><div class="nm">Unison</div><div class="body small">Private chat · you are the head of product</div></div>
+              <span class="lock record">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>
+                Only you and Unison
+              </span>
+            </div>
+            <div class="chat-b" id="chatB" aria-live="polite"></div>
+            <div class="composer">
+              <div class="chips" id="chips"></div>
+              <form class="inrow" id="form">
+                <label for="youIn" class="sr">Your message</label>
+                <input id="youIn" autocomplete="off" placeholder="Wait for Unison…" maxlength="400" disabled />
+                <button class="btn btn-ink btn-sm" type="submit" id="sendBtn" disabled>Send</button>
+              </form>
+              <span class="body small" id="hint">Pick a suggestion to fill the box, edit it if you like, then send.</span>
+            </div>
+          </div>
+
+          <aside class="pulse" aria-label="Discussion pulse">
+            <span class="eyebrow">Discussion pulse</span>
+            <div class="hub-wrap">
+              <svg class="hub" id="hub" viewBox="0 0 320 230" role="img" aria-label="Unison in the middle, connected one-on-one to Maya, Jon, Priya, Lee and you. Dots travel along the lines when Unison routes information."></svg>
+              <span class="hub-nine"><Octo eyes="side" id="hubOcto" /></span>
+            </div>
+            <div class="status" id="status" role="status"><span class="sd"></span><span id="statusTxt">Opening 5 private chats</span></div>
+            <div class="sec"><span class="record">Points of agreement</span><ul class="plist agree" id="agreeList"></ul></div>
+            <div class="sec"><span class="record">Still being discussed</span><ul class="plist open" id="openList"></ul></div>
+            <div class="sec"><span class="record">Participants</span><div class="people" id="people"></div></div>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Nine markup for messages created by the script (keeps the component's scoped styles). -->
+  <template id="tpl-nine"><span class="nine-av"><Octo eyes="side" /></span></template>
+</Base>
+
+<style>
+  .demo { min-height: 70vh; }
+  .sr { position: absolute; left: -9999px; }
+  .small { font-size: 0.86rem; }
+  .btn-sm { padding: 9px 16px; font-size: 0.92rem; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+
+  /* progress */
+  .progress { position: sticky; top: 63px; z-index: 40; background: rgba(245, 241, 234, 0.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--paper-line); padding: 10px var(--gutter); }
+  .progress-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .steps { display: flex; gap: 6px; flex-wrap: wrap; }
+  .step { font-family: var(--font-record); font-size: 0.72rem; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--paper-line); color: var(--muted); background: var(--white); }
+  .step.on { border-color: var(--abyss); background: var(--abyss); color: var(--paper); }
+  .step.done { color: var(--abyss); }
+  .badge { display: flex; gap: 8px; align-items: center; }
+  .badge .d { width: 8px; height: 8px; border-radius: 50%; background: var(--coral); }
+
+  /* intro */
+  .intro-sec { padding-top: 64px; }
+  .intro { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 48px; align-items: center; }
+  @media (max-width: 860px) { .intro { grid-template-columns: 1fr; gap: 32px; } }
+  .intro-h { font-size: clamp(40px, 6vw, 76px); }
+  .intro-h em { font-style: normal; color: var(--coral); }
+  .fine { max-width: 56ch; }
+  .models { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; min-width: 0; }
+  .model { background: var(--abyss-2); border: 1px solid var(--abyss-line); border-radius: var(--radius); padding: 18px; display: grid; gap: 8px; justify-items: center; text-align: center; min-width: 0; }
+  .model.us { border: 2px solid var(--coral); }
+  .model svg { width: 100%; max-width: 200px; height: auto; }
+  .model b { font-size: 1.05rem; }
+  .m-chaos line { stroke: var(--coral-deep); stroke-width: 1.6; opacity: 0.5; }
+  .m-spoke line { stroke: var(--coral); stroke-width: 2; }
+  .m-node circle { fill: var(--abyss); stroke: var(--mist); stroke-width: 1.5; }
+
+  /* stages */
+  .stage { padding-top: 48px; }
+  .stage-title { font-size: clamp(28px, 3.6vw, 44px); }
+
+  /* slack window */
+  .win { background: var(--white); border: 2px solid var(--paper-line); border-radius: var(--radius); overflow: hidden; min-width: 0; }
+  .win-h { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--paper-line); background: var(--paper-2); }
+  .ch { font-weight: 700; }
+  .win-b { padding: 20px; display: grid; gap: 18px; }
+  .channel { max-width: 820px; margin: 0 auto; }
+  :global(.msg) { display: grid; grid-template-columns: 36px 1fr; gap: 12px; min-width: 0; animation: in 0.35s ease both; }
+  :global(.av) { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font: 700 0.72rem var(--font-voice); color: #fff; flex: none; }
+  :global(.nine-av) { width: 36px; height: 36px; border-radius: 10px; background: var(--abyss); color: var(--coral); font-size: 27px; line-height: 0; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  :global(.who) { font-weight: 700; font-size: 0.92rem; }
+  :global(.who span) { font-weight: 400; color: var(--muted); font-size: 0.78rem; margin-left: 6px; }
+  :global(.txt) { min-width: 0; }
+  :global(.dim) { opacity: 0.6; }
+  :global(.replies) { margin-top: 4px; font-size: 0.84rem; color: var(--coral-deep); font-weight: 700; }
+  :global(.tag) { color: var(--coral-deep); background: rgba(240, 112, 90, 0.14); padding: 0 0.3em; border-radius: 5px; font-weight: 700; }
+  :global(.brief) { margin-top: 10px; border: 1px solid var(--paper-line); border-left: 3px solid var(--coral); border-radius: 12px; padding: 14px 16px; display: grid; gap: 8px; background: var(--paper); }
+  :global(.brief .r) { display: grid; grid-template-columns: 100px 1fr; gap: 10px; font-size: 0.92rem; }
+  :global(.k) { font-family: var(--font-record); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); padding-top: 3px; }
+  :global(.typing) { display: inline-flex; gap: 4px; padding: 8px 0; }
+  :global(.typing i) { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: bob 1s infinite; }
+  :global(.typing i:nth-child(2)) { animation-delay: 0.15s; }
+  :global(.typing i:nth-child(3)) { animation-delay: 0.3s; }
+
+  /* deliberation */
+  .delib { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; align-items: start; }
+  @media (max-width: 920px) { .delib { grid-template-columns: 1fr; } .pulse { position: static !important; } }
+  .chat { display: flex; flex-direction: column; background: var(--white); border: 2px solid var(--abyss); border-radius: var(--radius); overflow: hidden; min-width: 0; min-height: 600px; }
+  .chat-h { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--paper-line); background: var(--paper); }
+  .nm { font-weight: 700; font-size: 0.95rem; line-height: 1.2; }
+  .lock { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+  .chat-b { flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; max-height: 560px; min-height: 380px; }
+  :global(.b) { max-width: 86%; padding: 10px 14px; border-radius: 14px; font-size: 0.98rem; line-height: 1.45; animation: in 0.3s ease both; }
+  :global(.b.u) { background: var(--paper); align-self: flex-start; border-top-left-radius: 4px; }
+  :global(.b.u)::before { content: "Unison"; display: block; font-family: var(--font-record); font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--coral-deep); margin-bottom: 2px; }
+  :global(.b.p) { background: var(--abyss); color: var(--paper); align-self: flex-end; border-top-right-radius: 4px; }
+  :global(.b.route) { border: 1.5px dashed var(--coral); background: var(--white); }
+  :global(.b.route)::before { content: "Unison · routed to you"; }
+  :global(.b .from) { display: block; font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+  :global(.proposal) { align-self: stretch; border-radius: 14px; padding: 16px 18px; display: grid; gap: 10px; background: var(--abyss); color: var(--paper); animation: in 0.35s ease both; }
+  :global(.proposal .pill) { justify-self: start; font-family: var(--font-record); font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; background: var(--coral); color: var(--abyss); padding: 4px 8px; border-radius: 6px; }
+  :global(.proposal.reached .pill) { background: var(--biolume); }
+  :global(.proposal p) { margin: 0; font-weight: 500; font-size: 1.08rem; line-height: 1.4; }
+  :global(.proposal .body) { color: var(--mist); }
+  :global(.approve) { align-self: stretch; padding: 14px; border-radius: 12px; border: 1.5px dashed var(--coral); display: grid; gap: 10px; animation: in 0.3s ease both; }
+  :global(.approve textarea) { width: 100%; font: inherit; font-size: 0.95rem; color: var(--abyss); background: var(--white); border: 1px solid var(--paper-line); border-radius: 10px; padding: 10px; resize: vertical; min-height: 70px; }
+  :global(.approve textarea[readonly]) { background: transparent; border-color: transparent; padding: 0; resize: none; min-height: 0; }
+  .composer { border-top: 1px solid var(--paper-line); padding: 12px; display: grid; gap: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  :global(.chip) { font: inherit; font-size: 0.88rem; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--paper-line); background: var(--paper); color: var(--abyss); text-align: left; cursor: pointer; }
+  :global(.chip:hover) { border-color: var(--coral); color: var(--coral-deep); }
+  .inrow { display: flex; gap: 8px; }
+  .inrow input { flex: 1; min-width: 0; font: inherit; color: var(--abyss); background: var(--paper); border: 1.5px solid var(--paper-line); border-radius: 12px; padding: 11px 12px; }
+  .inrow input:disabled { opacity: 0.6; }
+  .inrow input:focus { outline: none; border-color: var(--coral); }
+
+  /* pulse (dark panel) */
+  .pulse { background: var(--abyss); color: var(--paper); border-radius: var(--radius); padding: 18px; display: grid; gap: 14px; min-width: 0; position: sticky; top: 130px; }
+  .pulse .eyebrow { color: var(--biolume); }
+  .pulse .record { color: var(--mist); }
+  .hub-wrap { position: relative; container-type: inline-size; }
+  .hub { width: 100%; height: auto; display: block; }
+  .hub-nine { position: absolute; left: 50%; top: 45.65%; translate: -50% -52%; font-size: 13cqw; line-height: 0; color: var(--coral); pointer-events: none; }
+  .hub-nine :global(.octo[data-eyes="happy"]) { color: var(--biolume); }
+  :global(.h-line) { stroke: var(--abyss-line); stroke-width: 2; transition: stroke 0.2s; }
+  :global(.h-line.on) { stroke: var(--coral); }
+  :global(.h-node) { fill: var(--abyss-2); stroke: var(--abyss-line); stroke-width: 2; transition: stroke 0.2s, fill 0.2s; }
+  :global(.h-node.talk) { stroke: var(--coral); }
+  :global(.h-node.ok) { stroke: var(--biolume); fill: rgba(110, 231, 200, 0.16); }
+  :global(.h-node.me) { stroke-width: 3; }
+  :global(.h-txt) { fill: var(--paper); font: 700 11px var(--font-voice); text-anchor: middle; dominant-baseline: central; }
+  :global(.h-name) { fill: var(--mist); font: 500 10px var(--font-record); text-anchor: middle; }
+  :global(.h-hub) { fill: var(--abyss); stroke: var(--coral); stroke-width: 2; }
+  :global(.h-ring) { fill: none; stroke: var(--coral); stroke-width: 2; opacity: 0; }
+  :global(.h-ring.go) { animation: ring 1.1s ease-out; }
+  :global(.packet) { fill: var(--coral); }
+  .status { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: var(--abyss-2); font-size: 0.92rem; }
+  .sd { width: 9px; height: 9px; border-radius: 50%; background: var(--coral); flex: none; margin-top: 6px; animation: blink 1.2s infinite; }
+  .status.ok .sd { background: var(--biolume); animation: none; }
+  .sec { display: grid; gap: 8px; }
+  .plist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 0.9rem; color: var(--mist-2); }
+  :global(.plist li) { display: grid; grid-template-columns: 16px 1fr; gap: 8px; animation: in 0.35s ease both; }
+  :global(.plist li svg) { margin-top: 3px; }
+  .plist.agree :global(li svg) { color: var(--biolume); }
+  .plist.open :global(li svg) { color: var(--coral); }
+  :global(.plist li.gone) { opacity: 0.45; text-decoration: line-through; }
+  :global(.plist .empty) { display: block; color: var(--muted); font-size: 0.85rem; }
+  .people { display: grid; gap: 6px; }
+  :global(.person) { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; }
+  :global(.person .av) { width: 24px; height: 24px; font-size: 0.56rem; border-radius: 6px; }
+  :global(.person .role) { color: var(--muted); font-size: 0.8rem; }
+  :global(.person .ps) { margin-left: auto; font-family: var(--font-record); font-size: 0.66rem; padding: 3px 7px; border-radius: 6px; border: 1px solid var(--abyss-line); color: var(--mist); white-space: nowrap; }
+  :global(.person .ps.talk) { color: var(--coral); border-color: var(--coral); }
+  :global(.person .ps.ok) { color: var(--abyss); border-color: var(--biolume); background: var(--biolume); }
+
+  /* receipt (brand Decision Receipt) */
+  :global(.receipt) { margin-top: 10px; background: var(--abyss); color: var(--paper); border-radius: 16px; padding: 22px; display: grid; gap: 12px; }
+  :global(.receipt .rh) { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  :global(.receipt .rt) { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
+  :global(.receipt .seal) { flex: none; width: 60px; height: 60px; border-radius: 50%; border: 2px dashed var(--biolume); display: flex; align-items: center; justify-content: center; font-size: 36px; line-height: 0; color: var(--biolume); transform: rotate(-10deg); opacity: 0.25; transition: opacity 0.5s ease; }
+  :global(.receipt .seal.on) { opacity: 1; }
+  :global(.receipt .seal .nine-av) { background: none; color: var(--biolume); }
+  :global(.receipt .k) { color: var(--muted); }
+  :global(.receipt .dec) { color: var(--coral); font-weight: 700; font-size: 1.12rem; line-height: 1.35; }
+  :global(.receipt ul) { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; color: var(--mist-2); font-size: 0.92rem; }
+  :global(.receipt li) { display: grid; grid-template-columns: 56px 1fr; gap: 10px; }
+  :global(.receipt .from) { font-family: var(--font-record); font-size: 0.72rem; color: var(--muted); padding-top: 3px; }
+  :global(.receipt li.mine) { background: rgba(240, 112, 90, 0.14); border-radius: 8px; padding: 4px 6px; }
+  :global(.receipt li.mine .from) { color: var(--coral); font-weight: 700; }
+  :global(.receipt hr) { border: 0; border-top: 1px solid var(--abyss-line); margin: 2px 0; width: 100%; }
+  :global(.sign) { display: flex; justify-content: space-between; gap: 10px; font-size: 0.92rem; }
+  :global(.sign .ok) { color: var(--biolume); font-weight: 700; }
+  :global(.sign.meta) { font-family: var(--font-record); font-size: 0.72rem; color: var(--muted); }
+
+  /* finale */
+  :global(.final) { margin: 24px auto 0; max-width: 820px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  :global(.stat) { background: var(--white); border: 2px solid var(--paper-line); border-radius: var(--radius); padding: 20px; display: grid; gap: 4px; align-content: start; }
+  :global(.stat .n) { font-weight: 800; font-size: 2rem; line-height: 1.05; letter-spacing: -0.03em; color: var(--coral-deep); font-variant-numeric: tabular-nums; }
+  :global(.stat .was) { font-family: var(--font-record); font-size: 0.75rem; color: var(--muted); text-decoration: line-through; }
+  :global(.stat .l) { font-size: 0.9rem; color: var(--ink-soft); }
+  :global(.closing) { margin: 18px auto 0; max-width: 820px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 26px; border-radius: var(--radius); background: var(--abyss); color: var(--paper); }
+  :global(.closing h3) { margin: 0; font-size: 1.5rem; line-height: 1.15; letter-spacing: -0.02em; max-width: 30ch; }
+  @media (max-width: 760px) { :global(.final) { grid-template-columns: 1fr; } }
+
+  @keyframes bob { 0%, 60%, 100% { transform: translateY(0); opacity: 0.5; } 30% { transform: translateY(-4px); opacity: 1; } }
+  @keyframes in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @keyframes ring { from { opacity: 0.7; r: 30; } to { opacity: 0; r: 52; } }
+  @keyframes blink { 50% { opacity: 0.3; } }
+  @media (prefers-reduced-motion: reduce) { .demo :global(*) { animation: none !important; transition: none !important; } }
+</style>
+
+<script>
+  const $ = (s: string) => document.querySelector(s) as HTMLElement;
+  const esc = (s: string) =>
+    String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+  const STALE = Symbol("stale");
+  const NS = "http://www.w3.org/2000/svg";
+  // ?speed=N plays the demo N times faster (for testing and quick previews).
+  const SPEED = Math.min(20, Math.max(1, Number(new URLSearchParams(location.search).get("speed")) || 1));
+  let runId = 0;
+  let speed = SPEED;
+  let watch = false;
+  let t0 = 0;
+  const sleep = async (ms: number) => {
+    const r = runId;
+    await new Promise((res) => setTimeout(res, ms / speed));
+    if (r !== runId) throw STALE;
+  };
+  const safe =
+    <A extends unknown[]>(fn: (...a: A) => Promise<unknown>) =>
+    (...a: A) =>
+      Promise.resolve()
+        .then(() => fn(...a))
+        .catch((e) => {
+          if (e !== STALE) console.error(e);
+        });
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  type Key = "maya" | "jon" | "priya" | "lee" | "you" | "sam";
+  const P: Record<Key, { name: string; first: string; role: string; ini: string; c: string; x: number; y: number }> = {
+    maya: { name: "Maya R.", first: "Maya", role: "Head of Sales", ini: "MR", c: "#8A5A44", x: 62, y: 44 },
+    jon: { name: "Jon T.", first: "Jon", role: "Head of Growth", ini: "JT", c: "#3E6D8E", x: 258, y: 44 },
+    priya: { name: "Priya S.", first: "Priya", role: "CFO", ini: "PS", c: "#6B5B95", x: 280, y: 160 },
+    lee: { name: "Lee M.", first: "Lee", role: "Customer Success", ini: "LM", c: "#7A5F1E", x: 40, y: 160 },
+    you: { name: "You", first: "You", role: "Head of Product", ini: "YOU", c: "#D9553F", x: 160, y: 200 },
+    sam: { name: "Sam K.", first: "Sam", role: "CEO · Decider", ini: "SK", c: "#2F5F6B", x: 0, y: 0 },
+  };
+  const HUB = { x: 160, y: 105 };
+  const ORDER: Key[] = ["maya", "jon", "priya", "lee", "you"];
+  const QUESTION = "Which go-to-market approach do we commit to for 2027?";
+  const NEEDS: Partial<Record<Key, string>> = {
+    maya: "Hit the $2M new-revenue target with larger mid-market deals.",
+    jon: "Keep a free, self-serve way in so signups keep growing.",
+    priya: "Win back what we spend on each customer within 12 months; at most 3 new hires.",
+    lee: "Our team can only onboard about 20 new accounts a month by hand.",
+  };
+  const PROPOSAL =
+    "Go product-led for 2027. Product ships self-serve onboarding in Q1. Two account executives work the biggest self-serve accounts, starting with those that don't need single sign-on. Enterprise features land by Q3.";
+  const YOU_DEFAULT_SHARED =
+    "Product can ship self-serve onboarding in one quarter; enterprise features like single sign-on would take two.";
+  const T1_CHIPS = [
+    "Selling to mid-market means building single sign-on and admin controls first.",
+    "Self-serve only works if onboarding gets much smoother than today.",
+    "I don't have a strong view, honestly.",
+  ];
+  const T2_CHIPS = [
+    "Yes. Self-serve onboarding is one quarter of work. Enterprise features are two.",
+    "Give me two dedicated engineers from January and I'll ship it in Q1.",
+    "Not without pushing back the rest of the roadmap.",
+  ];
+  const T1_ACK = [
+    "That's important, and nobody else has raised it.",
+    "Good to know. That's the part nobody else has thought about.",
+    "That's completely fine. It helps me know where you stand.",
+  ];
+
+  /* ---------- small UI helpers ---------- */
+  const nineTpl = (document.getElementById("tpl-nine") as HTMLTemplateElement).innerHTML;
+  const nine = (eyes = "side") => nineTpl.replace(/data-eyes="\w+"/, `data-eyes="${eyes}"`);
+  const av = (k: Key) => `<div class="av" style="background:${P[k].c}" aria-hidden="true">${P[k].ini}</div>`;
+  const now = () => new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const check = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+  const dot = `<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="currentColor"/></svg>`;
+
+  function show(id: string) {
+    ["s-intro", "s-channel", "s-delib"].forEach((s) => ($("#" + s).hidden = s !== id));
+    window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+  }
+  function stepOn(n: number) {
+    document.querySelectorAll<HTMLElement>(".step").forEach((el) => {
+      const i = Number(el.dataset.step);
+      el.classList.toggle("on", i === n);
+      el.classList.toggle("done", i < n);
+    });
+  }
+  function setBadge() {
+    $("#badgeTxt").textContent = watch ? "Autoplay" : "Interactive · simulated team";
+  }
+  function mood(eyes: "open" | "side" | "closed" | "happy") {
+    $("#hubOcto").dataset.eyes = eyes;
+  }
+  function chanMsg(html: string) {
+    const d = document.createElement("div");
+    d.className = "msg";
+    d.innerHTML = html;
+    $("#chan").append(d);
+    return d;
+  }
+  function typingIn(el: HTMLElement) {
+    const t = document.createElement("div");
+    t.className = "typing";
+    t.setAttribute("aria-label", "Unison is typing");
+    t.innerHTML = "<i></i><i></i><i></i>";
+    el.append(t);
+    el.scrollTop = el.scrollHeight;
+    return t;
+  }
+  function scrollChat() {
+    const c = $("#chatB");
+    c.scrollTop = c.scrollHeight;
+  }
+  function bubble(cls: string, text: string, from?: string) {
+    const b = document.createElement("div");
+    b.className = "b " + cls;
+    b.textContent = text;
+    if (from) {
+      const f = document.createElement("span");
+      f.className = "from";
+      f.textContent = from;
+      b.append(f);
+    }
+    $("#chatB").append(b);
+    scrollChat();
+    return b;
+  }
+  async function unisonSays(text: string, cls = "u", from?: string) {
+    const t = typingIn($("#chatB"));
+    await sleep(900 + Math.min(text.length * 12, 1400));
+    t.remove();
+    return bubble(cls, text, from);
+  }
+
+  /* ---------- pulse ---------- */
+  function status(text: string, ok = false) {
+    $("#statusTxt").textContent = text;
+    $("#status").classList.toggle("ok", ok);
+  }
+  function emptyList(id: string, text: string) {
+    $("#" + id).innerHTML = `<li class="empty">${text}</li>`;
+  }
+  function addPoint(listId: string, text: string, key?: string) {
+    const ul = $("#" + listId);
+    const empty = ul.querySelector<HTMLElement>(".empty");
+    if (empty) empty.style.display = "none";
+    const li = document.createElement("li");
+    if (key) li.dataset.key = key;
+    li.innerHTML = (listId === "agreeList" ? check : dot) + `<span>${esc(text)}</span>`;
+    ul.append(li);
+  }
+  function resolvePoint(key: string) {
+    const li = document.querySelector(`#openList li[data-key="${key}"]`);
+    if (!li) return;
+    li.classList.add("gone");
+    setTimeout(() => {
+      li.remove();
+      const ul = $("#openList");
+      if (!ul.querySelector("li:not(.empty)")) {
+        const e = ul.querySelector<HTMLElement>(".empty")!;
+        e.textContent = "All resolved";
+        e.style.display = "block";
+      }
+    }, 1400 / speed);
+  }
+  function personState(k: Key, cls: string, txt: string) {
+    const p = document.querySelector(`#people [data-p="${k}"] .ps`);
+    if (p) {
+      p.className = "ps " + cls;
+      p.textContent = txt;
+    }
+    const n = document.querySelector(`#hub [data-n="${k}"]`);
+    if (n) {
+      n.classList.remove("talk", "ok");
+      if (cls) n.classList.add(cls);
+    }
+  }
+
+  function buildHub() {
+    const svg = $("#hub");
+    svg.innerHTML = "";
+    const mk = (tag: string, attrs: Record<string, string | number>, parent: Element = svg) => {
+      const e = document.createElementNS(NS, tag);
+      for (const k in attrs) e.setAttribute(k, String(attrs[k]));
+      parent.append(e);
+      return e;
+    };
+    for (const k of ORDER) mk("line", { class: "h-line", "data-l": k, x1: HUB.x, y1: HUB.y, x2: P[k].x, y2: P[k].y });
+    mk("circle", { class: "h-ring", id: "ring", cx: HUB.x, cy: HUB.y, r: 30 });
+    mk("circle", { class: "h-hub", cx: HUB.x, cy: HUB.y, r: 28 });
+    for (const k of ORDER) {
+      const g = mk("g", {});
+      mk("circle", { class: "h-node" + (k === "you" ? " me" : ""), "data-n": k, cx: P[k].x, cy: P[k].y, r: 19 }, g);
+      const t = mk("text", { class: "h-txt", x: P[k].x, y: P[k].y }, g);
+      t.textContent = k === "you" ? "You" : P[k].ini;
+      if (k !== "you") {
+        const n = mk("text", { class: "h-name", x: P[k].x, y: P[k].y + 33 }, g);
+        n.textContent = P[k].first;
+      }
+    }
+    $("#people").innerHTML = ORDER.map(
+      (k) =>
+        `<div class="person" data-p="${k}">${av(k)}<span>${k === "you" ? "You" : P[k].name} <span class="role">${P[k].role}</span></span><span class="ps">Invited</span></div>`,
+    ).join("");
+    mood("side");
+  }
+
+  // Animate a dot along node → hub (→ node).
+  function travel(a: Key | "hub", b: Key | "hub") {
+    return new Promise<void>((res) => {
+      const svg = $("#hub");
+      const pts: { x: number; y: number }[] = [];
+      if (a !== "hub") pts.push(P[a]);
+      pts.push(HUB);
+      if (b !== "hub") pts.push(P[b]);
+      const lines = [a, b].filter((k) => k !== "hub").map((k) => svg.querySelector(`[data-l="${k}"]`));
+      lines.forEach((l) => l && l.classList.add("on"));
+      const c = document.createElementNS(NS, "circle");
+      c.setAttribute("class", "packet");
+      c.setAttribute("r", "6");
+      svg.append(c);
+      const ringPulse = () => {
+        const r = document.getElementById("ring")!;
+        r.classList.remove("go");
+        void (r as unknown as SVGGraphicsElement).getBBox();
+        r.classList.add("go");
+      };
+      const seg = 650 / speed;
+      const total = seg * (pts.length - 1);
+      const start = performance.now();
+      const finish = () => {
+        c.remove();
+        lines.forEach((l) => l && l.classList.remove("on"));
+        res();
+      };
+      if (reduced || pts.length < 2) {
+        ringPulse();
+        setTimeout(finish, 300);
+        return;
+      }
+      let ringed = a === "hub";
+      if (ringed) ringPulse();
+      const step = (t: number) => {
+        const p = Math.max(0, Math.min(1, (t - start) / total));
+        const f = p * (pts.length - 1);
+        const i = Math.max(0, Math.min(Math.floor(f), pts.length - 2));
+        const local = f - i;
+        c.setAttribute("cx", String(pts[i].x + (pts[i + 1].x - pts[i].x) * local));
+        c.setAttribute("cy", String(pts[i].y + (pts[i + 1].y - pts[i].y) * local));
+        if (!ringed && f >= 1 && pts.length > 2) {
+          ringed = true;
+          ringPulse();
+        }
+        if (p < 1) requestAnimationFrame(step);
+        else {
+          if (!ringed && b === "hub") ringPulse();
+          finish();
+        }
+      };
+      requestAnimationFrame(step);
+    });
+  }
+
+  /* ---------- your input ---------- */
+  function ask(chips: string[], placeholder = "Type your answer…") {
+    const r = runId;
+    return new Promise<string>((res) => {
+      const box = $("#chips");
+      const input = $("#youIn") as HTMLInputElement;
+      const send = $("#sendBtn") as HTMLButtonElement;
+      const form = $("#form") as HTMLFormElement;
+      box.innerHTML = chips.map((c) => `<button type="button" class="chip">${esc(c)}</button>`).join("");
+      input.disabled = false;
+      input.placeholder = placeholder;
+      send.disabled = true;
+      box.querySelectorAll<HTMLButtonElement>(".chip").forEach(
+        (c) =>
+          (c.onclick = () => {
+            input.value = c.textContent ?? "";
+            send.disabled = false;
+            input.focus();
+          }),
+      );
+      input.oninput = () => {
+        send.disabled = !input.value.trim();
+      };
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        const v = input.value.trim();
+        if (v) done(v);
+      };
+      function done(v: string) {
+        box.innerHTML = "";
+        input.value = "";
+        input.disabled = true;
+        send.disabled = true;
+        input.placeholder = "Wait for Unison…";
+        form.onsubmit = (e) => e.preventDefault();
+        if (r === runId) res(v);
+      }
+      if (watch)
+        setTimeout(async () => {
+          const pick = chips[0];
+          for (let i = 1; i <= pick.length; i += 3) {
+            if (r !== runId) return;
+            input.value = pick.slice(0, i);
+            await new Promise((z) => setTimeout(z, 22));
+          }
+          done(pick);
+        }, 2200 / speed);
+    });
+  }
+  function waitClick(el: HTMLElement, autoMs: number) {
+    const r = runId;
+    return new Promise<void>((res) => {
+      el.onclick = () => r === runId && res();
+      if (watch) setTimeout(() => r === runId && res(), autoMs / speed);
+    });
+  }
+
+  /* ---------- flow ---------- */
+  let shared = YOU_DEFAULT_SHARED;
+  let decision = PROPOSAL;
+  function reset() {
+    runId++;
+    speed = SPEED;
+    shared = YOU_DEFAULT_SHARED;
+    decision = PROPOSAL;
+    $("#finale").innerHTML = "";
+    $("#chan").innerHTML = "";
+    $("#chatB").innerHTML = "";
+    $("#chips").innerHTML = "";
+    emptyList("agreeList", "None yet");
+    emptyList("openList", "Nothing yet");
+    const input = $("#youIn") as HTMLInputElement;
+    input.value = "";
+    input.disabled = true;
+    ($("#sendBtn") as HTMLButtonElement).disabled = true;
+    $("#hint").textContent = "Pick a suggestion to fill the box, edit it if you like, then send.";
+    status("Opening 5 private chats");
+    buildHub();
+  }
+  $("#goSeat").onclick = safe(async () => {
+    reset();
+    watch = false;
+    setBadge();
+    await channel();
+  });
+  const startAutoplay = safe(async () => {
+    reset();
+    watch = true;
+    setBadge();
+    await channel();
+  });
+
+  async function channel() {
+    t0 = Date.now();
+    show("s-channel");
+    stepOn(1);
+    chanMsg(
+      `${av("maya")}<div class="txt dim"><div class="who">${P.maya.name}<span>Sep 12</span></div>We need to lock the 2027 go-to-market plan. I say we build an outbound team and go after mid-market.<div class="replies">63 replies · started 3 weeks ago</div></div>`,
+    );
+    chanMsg(
+      `${av("jon")}<div class="txt dim"><div class="who">${P.jon.name}<span>Sep 30</span></div>Should we just book a half-day offsite to settle this?</div>`,
+    );
+    const act = chanMsg(
+      `${av("sam")}<div class="txt"><div class="who">${P.sam.name}<span>${now()}</span></div><span class="body small">Sam is the CEO and the decider. Instead of booking an offsite…</span><div class="actions"><button class="btn btn-ink btn-sm" id="tagBtn">Tag @Unison</button></div></div>`,
+    );
+    await waitClick(act.querySelector("#tagBtn") as HTMLElement, 1500);
+    act.querySelector(".txt")!.innerHTML =
+      `<div class="who">${P.sam.name}<span>${now()}</span></div><span class="tag">@Unison</span> we need a 2027 plan by Friday. Can you get us there?`;
+    const bot = chanMsg(`${nine("open")}<div class="txt"><div class="who">Unison<span>${now()}</span></div><div class="botBody"></div></div>`);
+    const body = bot.querySelector(".botBody") as HTMLElement;
+    const t = typingIn(body);
+    await sleep(1300);
+    t.remove();
+    body.innerHTML = `I read all 63 replies. Here's the decision brief:
+      <div class="brief">
+        <div class="r"><span class="k">Question</span><span>${QUESTION}</span></div>
+        <div class="r"><span class="k">Options</span><span>A · Outbound sales to mid-market<br>B · Product-led self-serve<br>C · Product-led, plus a small sales team</span></div>
+        <div class="r"><span class="k">Decider</span><span>Sam K. (CEO)</span></div>
+        <div class="r"><span class="k">Private chats</span><span>Maya, Jon, Priya, Lee and you · about 5 min each</span></div>
+        <div class="r"><span class="k">Deadline</span><span>Friday, 12:00 pm</span></div>
+      </div>
+      <div class="actions"><button class="btn btn-ink btn-sm" id="startRounds">Start private chats (5)</button></div>`;
+    const sb = body.querySelector("#startRounds") as HTMLButtonElement;
+    await waitClick(sb, 2400);
+    sb.disabled = true;
+    sb.textContent = "Private chats running…";
+    await sleep(400);
+    await deliberate();
+  }
+
+  async function deliberate() {
+    show("s-delib");
+    stepOn(2);
+    status("Opening 5 private chats at once");
+    await Promise.all(
+      ORDER.map(async (k, i) => {
+        await sleep(i * 160);
+        await travel("hub", k);
+        personState(k, "talk", "Chatting");
+      }),
+    );
+
+    const bg1 = safe(async () => {
+      await sleep(2600);
+      await travel("maya", "hub");
+      addPoint("openList", "Sales-led or product-led?", "motion");
+      await sleep(1600);
+      await travel("lee", "hub");
+      addPoint("openList", "Who onboards all the new accounts?", "onboard");
+      await sleep(1600);
+      await travel("priya", "hub");
+      addPoint("agreeList", "Grow without a big hiring spree (Priya, Jon)");
+      await sleep(1600);
+      await travel("jon", "hub");
+      status("Disagreement: Maya wants an outbound sales team, Jon wants product-led growth");
+    })();
+
+    await unisonSays(
+      "Hi, this chat is private. The leadership team is choosing how to sell in 2027: outbound sales to mid-market, product-led self-serve, or a mix. You own the roadmap. What would make each option fail from your side?",
+    );
+    const a1 = await ask(T1_CHIPS);
+    bubble("p", a1);
+    await travel("you", "hub");
+    await unisonSays(T1_ACK[T1_CHIPS.indexOf(a1)] ?? "Thanks, that's useful context.");
+    await bg1;
+
+    // Conflict resolution runs in the background while Unison routes a question to you.
+    const bg2 = safe(async () => {
+      await sleep(800);
+      mood("closed");
+      status("Resolving: asking Maya whether a small sales team on top of product-led growth hits her target");
+      await travel("jon", "maya");
+      await sleep(2600);
+      await travel("maya", "hub");
+      resolvePoint("motion");
+      addPoint("agreeList", "Product-led entry, with a small sales team for the biggest accounts (Maya, Jon, Priya)");
+      personState("jon", "ok", "Aligned");
+      personState("priya", "ok", "Aligned");
+      mood("side");
+      status("Maya and Jon agree. Working out who onboards new accounts.");
+    })();
+
+    await unisonSays(
+      "Quick heads-up: Maya and Jon disagree on sales-led versus product-led. I'm working that out with them right now.",
+    );
+    await travel("lee", "you");
+    await unisonSays(
+      "Meanwhile, a point came up that depends on you: the customer team can only onboard about 20 new accounts a month by hand. Could the product handle onboarding on its own, and what would you need to ship that?",
+      "u route",
+      "Raised by Lee (customer success). Shared with his approval.",
+    );
+    const a2 = await ask(T2_CHIPS);
+    bubble("p", a2);
+    await travel("you", "hub");
+
+    // What gets shared on your behalf.
+    const drafts = [
+      YOU_DEFAULT_SHARED,
+      "Product can ship self-serve onboarding in Q1 if two engineers are dedicated to it from January.",
+      "Product can build self-serve onboarding, but only by delaying other roadmap work.",
+    ];
+    const draft = drafts[T2_CHIPS.indexOf(a2)] ?? "Product: " + a2.replace(/\s+/g, " ").slice(0, 180);
+    await unisonSays("Thanks. Before I share anything, here's the only thing I'll pass on for you. Your exact words stay here.");
+    const ap = document.createElement("div");
+    ap.className = "approve";
+    ap.innerHTML = `<span class="k">Shared with the group if you approve</span><textarea id="sharedTa" readonly rows="2">${esc(draft)}</textarea>
+      <div class="actions" style="margin:0"><button class="btn btn-ink btn-sm" data-ok>Approve and share</button><button class="btn btn-ghost btn-sm" data-edit>Edit first</button></div>`;
+    $("#chatB").append(ap);
+    scrollChat();
+    const ta = ap.querySelector("#sharedTa") as HTMLTextAreaElement;
+    (ap.querySelector("[data-edit]") as HTMLElement).onclick = (e) => {
+      ta.readOnly = false;
+      ta.focus();
+      (e.currentTarget as HTMLElement).remove();
+    };
+    await waitClick(ap.querySelector("[data-ok]") as HTMLElement, 2200);
+    shared = (ta.value.trim() || draft).slice(0, 300);
+    ap.innerHTML = `<span class="k">Shared with your approval</span><span>${esc(shared)}</span>`;
+    personState("you", "ok", "Shared");
+    await bg2;
+
+    // Route your constraint to Maya.
+    mood("closed");
+    status("Routing your timeline to Maya: can sales start with accounts that don’t need single sign-on?");
+    await travel("you", "maya");
+    await sleep(2200);
+    await travel("maya", "hub");
+    resolvePoint("onboard");
+    addPoint("agreeList", "Self-serve onboarding ships in Q1, so onboarding isn’t a bottleneck (Lee, You)");
+    addPoint("agreeList", "Sales starts with accounts that don’t need single sign-on; it lands by Q3 (Maya, You)");
+    personState("maya", "ok", "Aligned");
+    personState("lee", "ok", "Aligned");
+    mood("side");
+    await unisonSays(
+      "I shared your timeline with Maya. Her team can start with mid-market accounts that don't need single sign-on and still hit the target. Everyone's needs now fit together.",
+    );
+
+    // Proposal.
+    stepOn(3);
+    status("Consensus proposed. Waiting for everyone to respond.");
+    ORDER.forEach((k) => personState(k, "talk", "Reviewing"));
+    await Promise.all(
+      ORDER.map(async (k, i) => {
+        await sleep(i * 120);
+        await travel("hub", k);
+      }),
+    );
+    await propose(decision, true);
+  }
+
+  async function propose(text: string, allowDisagree: boolean): Promise<void> {
+    const card = document.createElement("div");
+    card.className = "proposal";
+    card.innerHTML = `<span class="pill">Proposed consensus</span><p>${esc(text)}</p>
+      <div class="actions" style="margin:0"><button class="btn btn-coral btn-sm" data-yes>I agree</button>${allowDisagree ? '<button class="btn btn-ghost btn-sm" data-no>I disagree</button>' : ""}</div>`;
+    $("#chatB").append(card);
+    scrollChat();
+    // Others respond in the background.
+    const others = safe(async () => {
+      for (const k of ["lee", "jon", "maya"] as Key[]) {
+        await sleep(1300);
+        await travel(k, "hub");
+        personState(k, "ok", "Agrees");
+      }
+    })();
+    const r = runId;
+    const choice = await new Promise<"yes" | "no">((res) => {
+      (card.querySelector("[data-yes]") as HTMLElement).onclick = () => res("yes");
+      const no = card.querySelector<HTMLElement>("[data-no]");
+      if (no) no.onclick = () => res("no");
+      if (watch) setTimeout(() => res("yes"), 3000 / speed);
+    });
+    if (r !== runId) throw STALE;
+    card.querySelector(".actions")!.remove();
+
+    if (choice === "no") {
+      bubble("p", "I disagree.");
+      await unisonSays("Thanks for saying so. What would need to change for you to support it?");
+      const why = await ask(
+        [
+          "Q1 only works if two engineers are fully dedicated to onboarding.",
+          "Two account executives won't be enough to hit the target.",
+        ],
+        "Explain what you would change…",
+      );
+      bubble("p", why);
+      await travel("you", "hub");
+      mood("closed");
+      status("Taking your objection back to the group");
+      const revised = /engineer|dedicated|Q1/i.test(why)
+        ? "Go product-led for 2027. Two engineers are fully dedicated to self-serve onboarding, shipping in Q1. Two account executives work the biggest self-serve accounts. Enterprise features land by Q3."
+        : /account exec|sales|target|enough/i.test(why)
+          ? "Go product-led for 2027. Product ships self-serve onboarding in Q1. Three account executives work the biggest self-serve accounts, within the hiring limit. Enterprise features land by Q3."
+          : text + " Also agreed: " + why.replace(/\s+/g, " ").slice(0, 140);
+      await Promise.all(
+        (["maya", "jon", "priya", "lee"] as Key[]).map(async (k, i) => {
+          await sleep(i * 150);
+          await travel("hub", k);
+          personState(k, "talk", "Reviewing");
+        }),
+      );
+      await sleep(1500);
+      mood("side");
+      await unisonSays("I took your point to the group, and they adjusted the proposal. Here's the revised version:");
+      decision = revised;
+      return propose(revised, false);
+    }
+
+    bubble("p", "Yes, I agree.");
+    await travel("you", "hub");
+    personState("you", "ok", "Agrees");
+    await others;
+    status("Waiting for Priya's feedback on the proposed consensus");
+    await sleep(2400);
+    await travel("priya", "hub");
+    personState("priya", "ok", "Agrees");
+    mood("happy");
+    status("Consensus reached: 5 of 5 agree", true);
+    const done = document.createElement("div");
+    done.className = "proposal reached";
+    done.innerHTML = `<span class="pill">Consensus reached</span><p>${esc(decision)}</p><span class="body small">Posting the Decision Receipt to #leadership for Sam to sign off.</span>`;
+    $("#chatB").append(done);
+    scrollChat();
+    ($("#youIn") as HTMLInputElement).placeholder = "Discussion complete. Consensus reached.";
+    await sleep(3200);
+    await receipt();
+  }
+
+  /* ---------- receipt ---------- */
+  async function receipt() {
+    show("s-channel");
+    stepOn(4);
+    const old = document.getElementById("startRounds");
+    if (old) old.textContent = "Private chats complete";
+    const bot = chanMsg(`${nine("happy")}<div class="txt"><div class="who">Unison<span>${now()}</span></div><div class="rb"></div></div>`);
+    const body = bot.querySelector(".rb") as HTMLElement;
+    const t = typingIn(body);
+    await sleep(1100);
+    t.remove();
+    const mins = Math.max(1, Math.round((Date.now() - t0) / 60000));
+    const all: Partial<Record<Key, string>> = { ...NEEDS, you: shared };
+    body.innerHTML = `Consensus reached. Here's the Decision Receipt:
+      <div class="receipt" aria-label="Decision Receipt">
+        <div class="rh">
+          <div><div class="rt">Decision Receipt</div><div class="k">#leadership · Acme (demo company)</div></div>
+          <div class="seal" id="seal">${nine("happy")}</div>
+        </div>
+        <span class="k">Question</span><span>${QUESTION}</span>
+        <span class="k">Decision</span><span class="dec">${esc(decision)}</span>
+        <span class="k">Constraints (each approved by its owner)</span>
+        <ul>${ORDER.map((k) => `<li class="${k === "you" ? "mine" : ""}"><span class="from">${k === "you" ? "YOU" : P[k].first.toUpperCase()}</span><span>${esc(all[k] ?? "")}</span></li>`).join("")}</ul><hr>
+        <div class="sign"><span>Can live with it</span><span class="ok">5 of 5</span></div>
+        <div class="sign"><span>Decider · Sam K.</span><span class="ok" id="samSign" style="color:var(--muted);font-weight:400">Reviewing…</span></div><hr>
+        <div class="sign meta"><span>OPENED 3 WEEKS AGO</span><span id="closedAt">CLOSING…</span></div>
+      </div>`;
+    await sleep(1600);
+    const s = body.querySelector("#samSign") as HTMLElement;
+    s.removeAttribute("style");
+    s.textContent = "● Signed off";
+    body.querySelector("#seal")!.classList.add("on");
+    body.querySelector("#closedAt")!.textContent = `CLOSED TODAY, ${now().toUpperCase()}`;
+    await sleep(700);
+    finale(mins);
+  }
+
+  function finale(mins: number) {
+    const wrap = $("#finale");
+    wrap.innerHTML = `
+      <div class="final">
+        <div class="stat"><span class="was">3 weeks stuck</span><span class="n">${mins} min</span><span class="l">to a signed plan in this demo. About a day for a real leadership team.</span></div>
+        <div class="stat"><span class="was">Half-day offsite · ≈ $1,500</span><span class="n">≈ 25 min</span><span class="l">of total leadership time. About $31.</span></div>
+        <div class="stat"><span class="was">2 of 6 people talking</span><span class="n">5 of 5</span><span class="l">leaders in the decision. Sales and growth reconciled without anyone in a room.</span></div>
+      </div>
+      <div class="closing">
+        <h3>No offsite. No 64th reply. Every leader said what they really think.</h3>
+        <div class="actions" style="margin:0">
+          <button class="btn btn-ghost" id="replay">Replay</button>
+          <a class="btn btn-coral" href="/#waitlist">Join the waitlist</a>
+        </div>
+      </div>`;
+    wrap.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+    (wrap.querySelector("#replay") as HTMLElement).onclick = () => {
+      reset();
+      watch = false;
+      setBadge();
+      stepOn(0);
+      show("s-intro");
+    };
+  }
+
+  buildHub();
+  // /demo?autoplay starts the hands-free version (useful for a shared link or recording).
+  if (new URLSearchParams(location.search).has("autoplay")) startAutoplay();
+</script>

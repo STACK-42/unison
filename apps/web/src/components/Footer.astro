@@ -1,0 +1,36 @@
+---
+import Octo from "./Octo.astro";
+const year = new Date().getFullYear();
+---
+
+<footer class="on-dark">
+  <div class="wrap row">
+    <div class="brand">
+      <span class="mark"><Octo eyes="happy" /></span>
+      <div class="stack" style="--gap:4px">
+        <strong>unison</strong>
+        <span class="record">Decisions, without the meeting.</span>
+      </div>
+    </div>
+    <nav aria-label="Footer">
+      <a href="/privacy">Privacy</a>
+      <a href="/support">Support</a>
+      <a href="mailto:hello@preunison.com">hello@preunison.com</a>
+    </nav>
+  </div>
+  <div class="wrap legal record">© {year} Unison · A Slack app, in private beta soon</div>
+</footer>
+
+<style>
+  footer { padding: 48px var(--gutter) 32px; border-top: 1px solid var(--abyss-line); }
+  .row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 24px; }
+  .brand { display: flex; align-items: center; gap: 14px; font-size: 22px; letter-spacing: -0.03em; }
+  .mark {
+    width: 44px; height: 44px; border-radius: 11px; background: var(--abyss-2); color: var(--biolume);
+    display: inline-flex; align-items: center; justify-content: center; font-size: 34px; line-height: 0;
+  }
+  nav { display: flex; flex-wrap: wrap; gap: 24px; }
+  nav a { color: var(--mist); text-decoration: none; }
+  nav a:hover { color: var(--paper); }
+  .legal { margin-top: 32px; }
+</style>

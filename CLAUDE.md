@@ -1,0 +1,131 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Repo layout and status
+
+Monorepo. Each app has its own folder and its own `package.json`; there is no root tooling yet.
+
+- `apps/web/` is the **live**, public website at **preunison.com** (domain on Cloudflare).
+- `apps/bot/` is the Slack app, **in early build**: brief, parallel private interviews, and approved constraints work; synthesis, decider sign-off and the Receipt come next (plan: `learn/02-30-day-launch-plan.md`).
+
+The website and the bot share a repo on purpose. The site hosts pages the Slack app depends on: the privacy policy and support URLs required by the Marketplace, and later "Add to Slack", the post-install landing page, and billing. Trust claims on the site (e.g. "stores nothing") must match what the bot actually does, so change them together.
+
+## Website (`apps/web`)
+
+Astro 7 static site + one Cloudflare Pages Function, deployed to Cloudflare Pages.
+
+```bash
+cd apps/web
+npm run dev       # Astro dev server (pages only; /api/* won't work)
+npm run build     # static build to dist/
+npm run preview   # build + `wrangler pages dev`: real Cloudflare runtime, waitlist API + local KV on :8788
+npm run deploy    # build + `wrangler pages deploy` (needs `npx wrangler login` first)
+npx tsc -p functions/tsconfig.json   # type-check the Pages Function
+```
+
+There is no test suite yet. Verify changes with `npm run preview` and a browser.
+
+How it fits together:
+
+- `src/pages/*.astro` are the routes: `/`, `/demo`, `/privacy`, `/support`, `404`.
+- `src/pages/demo.astro` is the interactive YC demo (ported from `Unison Live Demo (Copy) (1).html`, restyled to the brand). Teammates and Unison replies are scripted; there is no live AI. `/demo?autoplay` plays hands-free (no on-page button for it) and `&speed=N` (max 20) speeds it up. Nine in the hub shows the mood (listening, thinking while resolving, happy when signed).
+- `build.format: "file"` makes `/privacy` serve without a trailing-slash redirect.
+- `functions/api/waitlist.ts` is `POST /api/waitlist`. It stores signups in the KV binding `WAITLIST` (key `signup:<email>`). It handles both JSON (from the page script) and a plain form post (the no-JS fallback redirects to `/?joined=1#waitlist`), and has a honeypot field named `website`. The production KV namespace id is in `wrangler.toml`; read signups with `npx wrangler kv key list --binding WAITLIST --remote`.
+- `src/components/Octo.astro` is **Nine**, the mascot. It's sized in `em` and tinted with `color`. All four eye states (`open`, `side`, `closed`, `happy`) are rendered, and CSS shows the one in `data-eyes`, so scripts change mood by setting `el.dataset.eyes`.
+- `public/og.png` is the 1200×630 link-preview image. It's generated from `og/og.html` (plain HTML using the brand fonts) by `npm run og`, which uses headless Chrome. Edit the HTML and rerun; don't edit the PNG by hand.
+- Contact address used across the site is `hello@preunison.com` (needs Cloudflare Email Routing).
+- `src/pages/privacy.astro` is plain-language and pre-launch. It needs legal review before the Marketplace submission.
+
+## Bot (`apps/bot`)
+
+TypeScript run directly by Node (>= 24 strips types; no build step). Keys live in the repo-root `.env`; see `.env.example`.
+
+```bash
+cd apps/bot
+npm test            # node:test, no network
+npm run typecheck   # tsc
+npm run llm:try     # one live prompt + one extraction through the provider chain
+npm run dev         # the Slack app (Socket Mode); app config lives in manifest.json
+npm run sim         # play one private interview in the terminal, no Slack (-- --script maya | ahmed, -- --shared)
+npm run icon        # re-render assets/icon.png (Slack app icon) from assets/icon.html with headless Chrome
+```
+
+- `src/llm/` is the only way the app talks to a model. Use `createLLM()`, then `llm.text(...)` or `llm.object(zodSchema, ...)`. Providers: `anthropic`, `gemini`, `groq` (OpenAI-compatible endpoints), and `fake` (free, scripted).
+- **Environment guard, enforced in `src/llm/config.ts` and covered by tests:** `APP_ENV` defaults to `testing`. Testing uses Gemini → Groq → fake and refuses Anthropic providers or Claude model names, so development never spends Claude credit. Production allows only Anthropic, because free tiers may train on prompts and must never see real Slack data. Don't weaken this without asking A.
+- Providers in the chain fall back on HTTP errors, timeouts or output that fails the schema, with a warning.
+- `src/engine/` is the core: brief drafting, the interview (one question per turn, at least 2 answers before proposing, forced proposal after 4), and the prompt rules. It never imports Slack. Privacy rule: an interview prompt gets only that person's own chat plus other people's *approved* constraints.
+- `src/slack/` adapts the engine to Slack. State is zero-copy: the brief message's metadata holds the decision, each approved constraint is a reply in the brief's thread with its own metadata (append-only log), and each interview transcript is re-read from the DM on every turn. Measured: Slack silently drops metadata over ~4,000 bytes and counts each non-ASCII character as 6 bytes; `metadata()` in `state.ts` refuses anything over budget.
+
+## Brand
+
+Source of truth: `Unison's Octopus Branding/` (`Unison Brand.dc.html`, `Octo.dc.html`). Tokens live in `apps/web/src/styles/global.css`.
+
+- Colors: Abyss `#12142E` (60%, ground), Octo Coral `#F0705A` (25%, Nine), Paper `#F5F1EA` (10%, records/receipts, never screen-white), Biolume `#6EE7C8` (5%, **only** for done: signed, agreed, closed).
+- Type: Bricolage Grotesque for the voice. JetBrains Mono **only** for labels, timestamps and Receipt fields ("anything in mono is on the record").
+- Nine's moods: open = neutral, side = listening (private round), closed = thinking (merging), happy plus Biolume = signed.
+
+## People and how to work with them
+
+- **A (Ahmed)** is the CTO and the person usually at the keyboard. Background: classical ML research and experimentation (strong on stats, modeling, running experiments). Product/startup engineering is something they did years ago and are re-learning now. Explain web/Slack/infra/LLM-engineering concepts without assuming prior knowledge; map them to ML-research analogies where it helps. Treat this as a build-and-learn partnership: explain the *why* behind architectural choices, not just the code.
+- **Awab Altayib** (shows up as `_canmore` / `[Jev]` in `context/conversation.txt`) is the CEO and founder, and the author of the pitch deck and the research in `context/message.txt`.
+
+## `learn/` directory
+
+When A asks to learn or explain something, write a Markdown file in `learn/` that teaches it in plain, simple language (short sentences, concrete examples, ties back to Unison's code where possible). Only write there when asked. Use numbered, topic-named files (e.g. `learn/03-slack-events-and-webhooks.md`) so they read as a curriculum. Suggested curriculum:
+
+1. `01-how-llms-and-agents-work` (written) covers statelessness, context windows, parallel conversations via an orchestrator, agents and tools, workflow vs agent, and the ML↔LLM mapping.
+2. `02-web-basics-for-ml-people` covers HTTP, APIs, JSON, webhooks, and the move from batch scripts to event-driven servers.
+3. `03-slack-app-anatomy` covers apps, OAuth install, scopes, tokens, Events API vs Socket Mode, and Bolt.
+4. `04-slack-agent-platform` covers agent DMs, streaming replies, suggested prompts, message metadata, and canvases.
+5. `05-evals` covers how to measure a facilitator/synthesizer. This is where ML experimentation skills transfer most directly.
+6. `06-consensus-and-sensemaking` covers Jigsaw sensemaking-tools, agreement-maximization scoring, and the related research.
+7. `07-stateless-zero-copy-architecture` covers keeping state in Slack, serverless hosting (Vercel/Heroku), and idempotency and retries.
+8. `08-shipping` covers git workflow, CI, environments and secrets, deploys, and observability.
+9. `09-cto-fundamentals` covers MVP scoping, security and privacy, SOC 2 basics, and Slack Marketplace requirements.
+
+## Product (what we are building)
+
+Unison is a Slack bot that gets a team to a decision without a meeting.
+
+1. Someone tags `@Unison` in a channel with a decision question. Unison drafts the question, the options, who decides, and the deadline.
+2. Unison opens **private 1:1 conversations with every stakeholder in parallel** (~5 min each). It probes for needs, constraints, and non-negotiables rather than positions ("What would make this fail? What do you need?").
+3. It cross-references everyone's input and drafts candidate consensus statements, scored for agreement (the "agreement-maximization model").
+4. A **named human decider** approves; others confirm "I can live with this." Unison posts a **Decision Receipt** (question, decision, constraints, decider, sign-offs) in the channel and adds it to a searchable decision log.
+
+Product invariants from the deck. Design and code must respect these:
+- **Unison never decides.** A named person always makes the call.
+- **Shares constraints, never words.** Each participant approves every summary of what they said before it is shared with others.
+- The decision log is the intended moat.
+
+Working product decisions (agreed with A, Oct 2026; revisit if they block the build):
+- **No web dashboard in the MVP.** People find past decisions in Slack: their private chat stays in their own DM with the app (only they see it), the Decision Receipt is posted in the originating channel, and every Receipt is also posted to a `#decisions` channel that serves as the decision log, found with Slack search. A later dashboard must stay zero-copy: sign in with Slack and read Receipts live from Slack, never store them.
+- **Participants are suggested, then confirmed by a human.** Unison drafts the list from people tagged in the request, people who replied in the thread it was tagged in, and a named decider (it asks if unclear). It posts the list in the decision brief with Edit and Start buttons, and sends no DMs until the person who tagged it clicks Start. Never DM a whole channel. Open details: opt-out button, Slack Connect/guest users, and a cap of about 8 participants.
+
+Prior art the idea builds on is Jigsaw's sensemaking-tools: https://github.com/Jigsaw-Code/sensemaking-tools/
+
+## Current technical direction (from `context/message.txt`, Oct 2026)
+
+This is a research recommendation, not a final decision. Confirm with A before treating it as settled.
+
+- Build on **Slack's new agent platform** (agent DMs launched June 2026, agent session tools from Aug 2026). Do **not** use Run on Slack (maintenance mode, no access to agent features) or the legacy AI assistant panel (retired Feb 2027). Bolt JS has the agent-feature docs.
+- Slack does not host agent code. It runs on our server or the customer's (Vercel/Heroku-style).
+- **Store nothing ("zero-copy").** Slack's API terms ban training on Slack data and require minimal retention. Marketplace agent rules say to store references, not Slack data, and to disclose the AI model used. All working state lives in the customer's Slack: decision progress in message metadata, and the Decision Receipt as a Block Kit message (a Slack canvas as a bonus: free workspaces cannot create canvases). Any per-person profile holds only explicitly approved items, stored in their Slack.
+- **One codebase, two deployments:**
+  - *Unison Cloud* (default, Marketplace): we host it, servers are stateless pass-through. The claim is "Unison stores nothing."
+  - *Unison Private* (enterprise): the customer deploys it as their own internal Slack app on their own cloud account with their own LLM key.
+- Bring our own LLM provider. Slack provides none.
+- Marketplace listing requires 10+ active non-sandbox workspaces that stay active through review (~10 business days plus ~10 weeks). See `learn/02-30-day-launch-plan.md`.
+
+Open questions for the first technical spike:
+1. Can Unison start private DMs with ~5 people at once instead of waiting for each to message first?
+2. Does all working state fit inside Slack? Check the size limits on message metadata.
+3. Can a customer deploy Unison Private from a template in under 10 minutes?
+4. Do agent features require a paid Slack plan? Slack's sources conflict.
+
+## `context/`
+
+Founding material. Read it for background and do not modify it.
+- `conversation.txt` is the founders' first chat with the original pitch.
+- `message.txt` is Awab's Slack-platform research and the architecture recommendation above.
+- `Unison Pitch Deck.pdf` is the pre-seed deck: pricing $12/active participant/month, first 3 decisions free, 90-day goal of 50 workspaces, 200 decisions, 20% paid conversion.

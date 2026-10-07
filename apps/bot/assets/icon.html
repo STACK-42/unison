@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- Slack app icon source (1024px). Nine copied from apps/web/src/components/Octo.astro, open eyes. Render with: npm run icon -->
+<html><head><meta charset="utf-8"><style>
+  html,body{margin:0;width:1024px;height:1024px;overflow:hidden;background:#12142e}
+  .stage{width:1024px;height:1024px;display:flex;align-items:center;justify-content:center}
+  .disc{width:900px;height:900px;display:flex;align-items:center;justify-content:center}
+  .octo{font-size:700px;color:#f0705a;display:inline-flex;flex-direction:column;align-items:center;width:1em;height:1em;line-height:0;margin-top:.03em}
+  .head{display:block;width:.76em;height:.58em;margin-top:.04em;position:relative;background:currentColor;border-radius:.38em .38em .26em .26em}
+  .eyes{position:absolute;top:.25em;left:0;right:0;display:flex;justify-content:center;gap:.12em}
+  .ball{display:flex;width:.15em;height:.17em;align-items:center;justify-content:center;border-radius:50%;background:#f5f1ea}
+  .pupil{display:block;width:.075em;height:.075em;border-radius:50%;background:#12142e}
+  .arms{display:flex;justify-content:center;gap:.03em;margin-top:-.03em;width:.8em}
+  .arms>span{display:block;width:.115em;background:currentColor;border-radius:0 0 .06em .06em}
+</style></head><body><div class="stage"><div class="disc">
+  <span class="octo">
+    <span class="head"><span class="eyes"><span class="ball"><span class="pupil"></span></span><span class="ball"><span class="pupil"></span></span></span></span>
+    <span class="arms">
+      <span style="height:.3em;transform:rotate(26deg);transform-origin:top right"></span>
+      <span style="height:.36em;transform:rotate(9deg);transform-origin:top"></span>
+      <span style="height:.33em"></span>
+      <span style="height:.36em;transform:rotate(-9deg);transform-origin:top"></span>
+      <span style="height:.3em;transform:rotate(-26deg);transform-origin:top left"></span>
+    </span>
+  </span>
+</div></div></body></html>

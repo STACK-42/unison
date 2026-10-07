@@ -1,0 +1,28 @@
+{
+  "name": "@unison/bot",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node --env-file-if-exists=../../.env src/slack/app.ts",
+    "typecheck": "tsc",
+    "test": "node --test \"src/**/*.test.ts\"",
+    "llm:try": "node --env-file-if-exists=../../.env src/cli/try-llm.ts",
+    "icon": "\"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --window-size=1024,1024 --virtual-time-budget=3000 --screenshot=\"$PWD/assets/icon.png\" \"file://$PWD/assets/icon.html\"",
+    "sim": "node --env-file-if-exists=../../.env src/cli/simulate.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.131.0",
+    "@slack/bolt": "^5.1.0",
+    "@slack/types": "^3.2.0",
+    "@slack/web-api": "^8.2.0",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.4",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,11 @@
+# Cloudflare Pages config for preunison.com
+name = "unison-web"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-10-01"
+
+# Waitlist signups. Create with: npx wrangler kv namespace create WAITLIST
+# then paste the printed id below. Local dev (`npm run preview`) uses a local simulated store.
+[[kv_namespaces]]
+binding = "WAITLIST"
+id = "f8ffa27453a34179b93437dfe98d6c88"
+

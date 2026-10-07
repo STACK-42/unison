@@ -1,0 +1,106 @@
+// All decision state lives in Slack (zero-copy). Measured limit: message metadata is dropped above ~4,000 bytes,
+// and each non-ASCII character counts as 6 bytes. So the brief holds the small fixed part, and every approved
+// constraint is its own reply in the brief's thread: an append-only log that never overflows or races.
+import type { WebClient } from "@slack/web-api";
+import type { Turn } from "../engine/index.ts";
+
+export const DECISION_EVENT = "unison_decision";
+export const CONSTRAINT_EVENT = "unison_constraint";
+export const INTERVIEW_EVENT = "unison_interview";
+const METADATA_BUDGET = 3900;
+
+export interface DecisionMeta {
+  v: 1;
+  question: string;
+  options: string[];
+  deciderId: string;
+  initiatorId: string;
+  participantIds: string[];
+  started: boolean;
+}
+
+export interface ConstraintMeta {
+  v: 1;
+  userId: string;
+  text: string;
+}
+
+/** Where a decision lives: the brief message in its channel. */
+export interface Pointer {
+  channel: string;
+  briefTs: string;
+}
+
+interface SlackMessage {
+  ts?: string;
+  text?: string;
+  user?: string;
+  bot_id?: string;
+  subtype?: string;
+  reply_count?: number;
+  metadata?: { event_type?: string; event_payload?: unknown };
+}
+
+/** Size as Slack counts it: the JSON with every non-ASCII UTF-16 unit escaped as \uXXXX. */
+export function metadataBytes(value: unknown): number {
+  return JSON.stringify(value).replace(/[^\x00-\x7f]/g, "\\uXXXX").length;
+}
+
+export function metadata(eventType: string, payload: DecisionMeta | ConstraintMeta | Pointer) {
+  const md = { event_type: eventType, event_payload: payload as unknown as Record<string, never> };
+  const bytes = metadataBytes(md);
+  if (bytes > METADATA_BUDGET) {
+    throw new Error(`${eventType} metadata is ${bytes} bytes; Slack drops anything over ~4,000.`);
+  }
+  return md;
+}
+
+const isUnison = (m: SlackMessage, botUserId: string) => Boolean(m.bot_id) || m.user === botUserId;
+
+export async function loadDecision(
+  client: WebClient,
+  p: Pointer,
+): Promise<{ decision: DecisionMeta; shared: ConstraintMeta[] } | null> {
+  const res = await client.conversations.replies({ channel: p.channel, ts: p.briefTs, include_all_metadata: true, limit: 200 });
+  const messages = (res.messages ?? []) as SlackMessage[];
+  const root = messages.find((m) => m.ts === p.briefTs);
+  if (root?.metadata?.event_type !== DECISION_EVENT) return null;
+  const latest = new Map<string, ConstraintMeta>();
+  for (const m of messages) {
+    if (m.metadata?.event_type === CONSTRAINT_EVENT) {
+      const c = m.metadata.event_payload as ConstraintMeta;
+      latest.set(c.userId, c);
+    }
+  }
+  return { decision: root.metadata.event_payload as DecisionMeta, shared: [...latest.values()] };
+}
+
+/**
+ * Rebuilds one person's private interview from their DM: everything since Unison's latest opener, including threads.
+ * Read live on every turn and never stored.
+ */
+export async function loadInterview(
+  client: WebClient,
+  dmChannel: string,
+  botUserId: string,
+  currentTs: string,
+): Promise<{ pointer: Pointer; transcript: Turn[] } | null> {
+  const res = await client.conversations.history({ channel: dmChannel, limit: 100, include_all_metadata: true });
+  const newestFirst = (res.messages ?? []) as SlackMessage[];
+  const opener = newestFirst.find((m) => m.metadata?.event_type === INTERVIEW_EVENT && isUnison(m, botUserId));
+  if (!opener?.ts) return null;
+
+  const all: SlackMessage[] = [];
+  for (const m of newestFirst.filter((m) => Number(m.ts) >= Number(opener.ts)).reverse()) {
+    all.push(m);
+    if (m.reply_count && m.ts) {
+      const thread = await client.conversations.replies({ channel: dmChannel, ts: m.ts, limit: 200 });
+      all.push(...((thread.messages ?? []) as SlackMessage[]).filter((r) => r.ts !== m.ts));
+    }
+  }
+  const transcript: Turn[] = all
+    .filter((m) => m.text && m.ts !== currentTs && (m.subtype === undefined || m.subtype === "bot_message"))
+    .sort((a, b) => Number(a.ts) - Number(b.ts))
+    .map((m) => ({ from: isUnison(m, botUserId) ? "unison" : "participant", text: m.text! }));
+  return { pointer: opener.metadata!.event_payload as Pointer, transcript };
+}
