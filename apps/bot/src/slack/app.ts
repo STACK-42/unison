@@ -1,4 +1,4 @@
-// Unison's Slack app (Socket Mode for local development).
+// Unison's Slack app: Socket Mode for local development, HTTP in production (see transport.ts).
 // Flow: @mention → brief → Start → private interviews in parallel → proposal card → Approve/Edit → constraint log.
 import { App, LogLevel, type BlockAction, type ButtonAction } from "@slack/bolt";
 import type { WebClient } from "@slack/web-api";
@@ -19,6 +19,8 @@ import {
   type ReceiptMeta,
 } from "./state.ts";
 import { approvedCardBlocks, briefBlocks, decisionProposalBlocks, isComplete, proposalBlocks, receiptBlocks, sharedCardBlocks, type DecisionProposal, type ProposalValue } from "./views.ts";
+import { RecentIds } from "./dedupe.ts";
+import { loadTransport, type Transport } from "./transport.ts";
 
 const MAX_PARTICIPANTS = 8;
 const MENTION = /<@([UW][A-Z0-9]+)(?:\|[^>]*)?>/g;
@@ -32,13 +34,39 @@ function required(name: string): string {
   return value;
 }
 
+let transport: Transport;
+try {
+  transport = loadTransport();
+} catch (e) {
+  console.error(`${(e as Error).message} Set it in the repo-root .env (see .env.example).`);
+  process.exit(1);
+}
+
 const llmConfig = loadLlmConfig();
 const llm = createLLM(llmConfig);
 const app = new App({
   token: required("SLACK_BOT_TOKEN"),
-  appToken: required("SLACK_APP_TOKEN"),
-  socketMode: true,
+  ...(transport.mode === "socket"
+    ? { socketMode: true, appToken: transport.appToken }
+    : {
+        // Bolt answers Slack's "got it" before our handlers run, and the process stays up to finish the work.
+        signingSecret: transport.signingSecret,
+        port: transport.port,
+        customRoutes: [{ path: "/healthz", method: "GET", handler: (_req, res) => res.writeHead(200).end("ok") }],
+      }),
   logLevel: LogLevel.INFO,
+});
+
+// Slack redelivers an event if it missed our "got it". Skip repeats so nobody gets the same reply twice.
+// Bolt has already acknowledged events by the time global middleware runs, so skipping is safe.
+const recentEvents = new RecentIds();
+app.use(async ({ body, next }) => {
+  const eventId = (body as { event_id?: unknown }).event_id;
+  if (typeof eventId === "string" && !recentEvents.firstTime(eventId)) {
+    console.info(`[slack] skipped duplicate event ${eventId}`);
+    return;
+  }
+  await next();
 });
 
 const errorCode = (e: unknown) =>
@@ -419,7 +447,8 @@ app.view("edit_constraint_modal", async ({ ack, view, body, client }) => {
 });
 
 await app.start();
+const listening = transport.mode === "socket" ? "Socket Mode" : `HTTP on :${transport.port}, Slack posts to /slack/events`;
 console.log(
-  `Unison running (Socket Mode). APP_ENV=${llmConfig.appEnv}, LLM: ${llmConfig.chain.map((c) => c.name).join(" → ")}.\n` +
+  `Unison running (${listening}). APP_ENV=${llmConfig.appEnv}, LLM: ${llmConfig.chain.map((c) => c.name).join(" → ")}.\n` +
     "In a channel Unison is in: @Unison <decision question> @person1 @person2 …",
 );

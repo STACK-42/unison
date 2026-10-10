@@ -32,6 +32,6 @@ hero:
 | Decider approval and Decision Receipt | Working |
 | "I can live with this" sign-offs | Working |
 | `#decisions` log channel | Not built |
-| HTTP mode for production (Socket Mode today) | Not built |
+| HTTP mode for production, with duplicate protection | Built, not deployed yet |
 
 These docs live in `apps/docs/src/content/docs/` as Markdown. Change a page in the same commit as the behavior it describes.

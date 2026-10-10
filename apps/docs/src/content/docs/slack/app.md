@@ -34,6 +34,24 @@ The app is defined by `apps/bot/manifest.json` and built with [Bolt for JavaScri
 
 Refusals ("Only the decider can approve…") are sent so only the clicker sees them.
 
-## Socket Mode now, HTTP later
+## Socket Mode and HTTP
 
-Socket Mode keeps a WebSocket open from your laptop, so local development needs no public URL. It needs the app-level `xapp-` token. The Slack Marketplace does not accept Socket Mode apps, so production will switch to HTTP event delivery with request signing.
+`SLACK_TRANSPORT` picks how Slack reaches the app (`slack/transport.ts`):
+
+| | `socket` (default) | `http` |
+| --- | --- | --- |
+| Use | Local development | Production. The Marketplace does not accept Socket Mode apps |
+| How | The app opens a WebSocket to Slack, so no public URL is needed | Slack POSTs events and button clicks to `https://<host>/slack/events` |
+| Needs | `SLACK_APP_TOKEN` (`xapp-…`) | `SLACK_SIGNING_SECRET`, optional `PORT` (default 3000) |
+
+In HTTP mode the app also serves `GET /healthz` for the host's health checks, and rejects any request whose Slack signature doesn't match the signing secret.
+
+To switch a Slack app to HTTP: in the manifest set `socket_mode_enabled` to `false`, and set both `settings.event_subscriptions.request_url` and `settings.interactivity.request_url` to `https://<host>/slack/events`. Slack checks the URL once with a challenge, which Bolt answers.
+
+### Slow work and "got it"
+
+Slack expects "got it" (HTTP 200) within 3 seconds, but a turn that calls the model takes 10 to 60. Bolt acknowledges every event before our handlers run, and button handlers call `ack()` first. Because the process stays up, the work continues after Slack has its answer. This is why the app needs an always-on host, not a serverless function that may stop once the response is sent.
+
+### Duplicate protection
+
+If Slack misses our "got it", it sends the same event again (right away, after about 1 minute, and after about 5). A global middleware in `app.ts` checks each event's `event_id` against `RecentIds` (`slack/dedupe.ts`) and skips repeats, so nobody gets the same reply twice. It holds IDs only, for 10 minutes, in memory. That works for one running instance; several instances would need a shared store such as Redis, still holding IDs only. Button clicks have no event ID and aren't retried; double clicks are handled by `serial()` per decision.

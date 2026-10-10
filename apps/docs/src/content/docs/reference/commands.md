@@ -9,7 +9,7 @@ sidebar:
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Run the Slack app (Socket Mode) |
+| `npm run dev` | Run the Slack app. Socket Mode by default; `SLACK_TRANSPORT=http` serves `/slack/events` and `/healthz` instead |
 | `npm test` | Unit tests with `node:test`, no network |
 | `npm run typecheck` | `tsc` |
 | `npm run sim` | Play a private interview in the terminal. Add `-- --script maya` or `ahmed`, and `--shared` |

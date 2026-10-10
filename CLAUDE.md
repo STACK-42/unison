@@ -47,7 +47,7 @@ cd apps/bot
 npm test            # node:test, no network
 npm run typecheck   # tsc
 npm run llm:try     # one live prompt + one extraction through the provider chain
-npm run dev         # the Slack app (Socket Mode); app config lives in manifest.json
+npm run dev         # the Slack app (Socket Mode; SLACK_TRANSPORT=http for production); app config lives in manifest.json
 npm run sim         # play one private interview in the terminal, no Slack (-- --script maya | ahmed, -- --shared)
 npm run icon        # re-render assets/icon.png (Slack app icon) from assets/icon.html with headless Chrome
 ```
@@ -56,6 +56,7 @@ npm run icon        # re-render assets/icon.png (Slack app icon) from assets/ico
 - **Environment guard, enforced in `src/llm/config.ts` and covered by tests:** `APP_ENV` defaults to `testing`. Testing uses Gemini → Groq → fake and refuses Anthropic providers or Claude model names, so development never spends Claude credit. Production allows only Anthropic, because free tiers may train on prompts and must never see real Slack data. Don't weaken this without asking A.
 - Providers in the chain fall back on HTTP errors, timeouts or output that fails the schema, with a warning.
 - `src/engine/` is the core: brief drafting, the interview (one question per turn, at least 2 answers before proposing, forced proposal after 4), synthesis (generate 3–5 candidate decisions, score for constraint satisfaction, pick the top), and the prompt rules. It never imports Slack. Privacy rule: an interview prompt gets only that person's own chat plus other people's *approved* constraints. Synthesis approach inspired by Jigsaw's sensemaking-tools and agreement-maximization model (see `learn/04-sensemaking-and-synthesis.md`).
+- Transport: `SLACK_TRANSPORT=socket` (default, local) or `http` (production: Slack POSTs to `/slack/events`, needs `SLACK_SIGNING_SECRET`; `/healthz` for the host). The app relies on an always-on process to finish slow LLM work after Bolt has acknowledged Slack. `slack/dedupe.ts` skips redelivered events by `event_id` (IDs only, 10 minutes, in memory; one instance).
 - `src/slack/` adapts the engine to Slack. State is zero-copy: the brief message's metadata holds the decision, each approved constraint is a reply in the brief's thread with its own metadata (append-only log), and each interview transcript is re-read from the DM on every turn. The Receipt (after decider approval) is posted to the originating channel, and sign-offs are comments in the Receipt thread. Measured: Slack silently drops metadata over ~4,000 bytes and counts each non-ASCII character as 6 bytes; `metadata()` in `state.ts` refuses anything over budget.
 
 ## Docs (`apps/docs`)
