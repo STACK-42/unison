@@ -97,6 +97,7 @@ When A asks to learn or explain something, write a Markdown file in `learn/` tha
 7. `07-stateless-zero-copy-architecture` (future) covers keeping state in Slack, serverless hosting (Vercel/Heroku), and idempotency and retries.
 8. `08-shipping` (future) covers git workflow, CI, environments and secrets, deploys, and observability.
 9. `09-marketplace-requirements` (future) covers MVP scoping, security and privacy, SOC 2 basics, and Slack Marketplace submissions.
+10. `10-compliance-and-message-retention` (written) covers business records, retention, legal hold, eDiscovery, the Discovery API, DLP and sub-processors, and why Unison's chats are private from teammates but not from the company.
 
 ## Product (what we are building)
 

@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hosting Unison</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700;800&display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+*{margin:0;box-sizing:border-box}
+body{background:#0B0C1E;padding:24px;display:flex;flex-direction:column;align-items:center;gap:24px}
+.frame{width:min(1920px,100%);aspect-ratio:16/9;position:relative;overflow:hidden;border-radius:8px}
+.scale{width:1920px;height:1080px;transform-origin:0 0}
+.scale>section{width:1920px;height:1080px;position:relative}
+ul{padding-left:1.2em}
+table{border-collapse:collapse;width:100%} th,td{text-align:left;padding:16px 20px;border-bottom:1px solid #E2DCD0}
+</style></head><body>
+<div class="frame"><div class="scale"><section id="cover" data-transition="fade" style="background:#12142E;color:#F5F1EA;font-family:'Bricolage Grotesque', Arial, sans-serif;padding:128px;display:flex;flex-direction:column;justify-content:center;gap:40px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;color:#F0705A">UNISON · ENGINEERING · OCT 2026</p>
+<h1 style="font-size:120px;font-weight:800;line-height:1.05;color:#F5F1EA">Where should Unison run?</h1>
+<div style="width:160px;height:8px;background:#F0705A;border-radius:4px"></div>
+<p style="font-size:40px;line-height:1.35;color:#C9C6D6">Four hosting options, the one constraint that decides between them, and a recommendation.</p>
+
+</section></div></div>
+<div class="frame"><div class="scale"><section id="problem" data-transition="fade" style="background:#F5F1EA;color:#12142E;font-family:'Bricolage Grotesque', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:56px">
+<div style="display:flex;flex-direction:column;gap:12px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;color:#C4472F">THE CONSTRAINT</p>
+<h2 style="font-size:64px;font-weight:700;line-height:1.1;color:#12142E">Slack waits 3 seconds. Claude takes 10 to 60.</h2>
+</div>
+<div style="display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:row;align-items:center;gap:32px">
+<p style="width:360px;font-size:32px;font-weight:600;color:#12142E">Slack's patience</p>
+<div style="width:55px;height:64px;background:#F0705A;border-radius:6px"></div>
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:28px;color:#C4472F">3 s</p>
+</div>
+<div style="display:flex;flex-direction:row;align-items:center;gap:32px">
+<p style="width:360px;font-size:32px;font-weight:600;color:#12142E">One Unison turn</p>
+<div style="display:flex;flex-direction:row">
+<div style="width:183px;height:64px;background:#12142E;border-radius:6px 0 0 6px"></div>
+<div style="width:917px;height:64px;background:#C9C3D6;border-radius:0 6px 6px 0"></div>
+</div>
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:28px;color:#4A4D63">10–60 s</p>
+</div>
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#4A4D63">Bars drawn to scale: 1 second ≈ 18 px. Dark part = the fastest turn, light part = the slowest.</p>
+</div>
+<p style="font-size:36px;line-height:1.4;color:#12142E">If Slack doesn't hear "got it" within 3 seconds, it assumes we failed and <b>sends the same event again</b>. A turn means reading the DM, calling Claude and messaging the person, so we can never finish in time.</p>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#4A4D63">UNISON · HOSTING · 02</p>
+
+</section></div></div>
+<div class="frame"><div class="scale"><section id="pattern" data-transition="fade" style="background:#12142E;color:#F5F1EA;font-family:'Bricolage Grotesque', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:40px">
+<div style="display:flex;flex-direction:column;gap:12px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;color:#F0705A">THE PATTERN</p>
+<h2 style="font-size:64px;font-weight:700;line-height:1.1;color:#F5F1EA">Tell Slack "got it" first, do the work after</h2>
+</div>
+<div style="display:flex;flex-direction:row;align-items:stretch;gap:16px">
+<div style="flex:1;display:flex;flex-direction:column;gap:16px;background:#1E2142;border:1px solid #3A3D66;border-radius:16px;padding:32px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#C9C6D6">0 s</p>
+<h3 style="font-size:34px;font-weight:700;color:#F5F1EA">Slack sends</h3>
+<p style="font-size:26px;line-height:1.4;color:#C9C6D6">Maya writes in her DM with Unison.</p>
+</div>
+<p style="align-self:center;font-size:48px;color:#F0705A">→</p>
+<div style="flex:1;display:flex;flex-direction:column;gap:16px;background:#1E2142;border:1px solid #3A3D66;border-radius:16px;padding:32px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#C9C6D6">&lt; 3 s</p>
+<h3 style="font-size:34px;font-weight:700;color:#F5F1EA">Receiver</h3>
+<p style="font-size:26px;line-height:1.4;color:#C9C6D6">Tells Slack "got it" at once. Maya sees nothing yet.</p>
+</div>
+<p style="align-self:center;font-size:48px;color:#F0705A">→</p>
+<div style="flex:1;display:flex;flex-direction:column;gap:16px;background:#1E2142;border:2px solid #F0705A;border-radius:16px;padding:32px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#F0705A">10–60 s</p>
+<h3 style="font-size:34px;font-weight:700;color:#F5F1EA">Background work</h3>
+<p style="font-size:26px;line-height:1.4;color:#C9C6D6">Reads the DM, calls Claude, decides the next step.</p>
+</div>
+<p style="align-self:center;font-size:48px;color:#F0705A">→</p>
+<div style="flex:1;display:flex;flex-direction:column;gap:16px;background:#1E2142;border:1px solid #3A3D66;border-radius:16px;padding:32px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#C9C6D6">done</p>
+<h3 style="font-size:34px;font-weight:700;color:#F5F1EA">Message Maya</h3>
+<p style="font-size:26px;line-height:1.4;color:#C9C6D6">The next question appears in her DM.</p>
+</div>
+</div>
+<p style="font-size:30px;line-height:1.4;color:#C9C6D6">Two different messages: <b>"got it"</b> goes to Slack's servers, a receipt no person sees. <b>The question</b> goes to Maya. Like <span style="font-family:'JetBrains Mono', 'Courier New', monospace">sbatch</span>: you get a job ID instantly, the job runs for hours.</p>
+<p style="font-size:36px;line-height:1.4;color:#F5F1EA">The hosting options differ in one thing: <span style="color:#F0705A">whether the outlined box keeps running after Slack has its "got it".</span></p>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#8E8BA6">UNISON · HOSTING · 03</p>
+
+</section></div></div>
+<div class="frame"><div class="scale"><section id="words" data-transition="fade" style="background:#F5F1EA;color:#12142E;font-family:'Bricolage Grotesque', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:12px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;color:#C4472F">FOUR WORDS USED IN THIS DECK</p>
+<h2 style="font-size:64px;font-weight:700;line-height:1.1;color:#12142E">The vocabulary, with ML analogies</h2>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:32px">
+<div style="display:flex;flex-direction:column;gap:12px;background:#FBF8F3;border:1px solid #E2DCD0;border-radius:16px;padding:36px">
+<h3 style="font-size:36px;font-weight:700;color:#12142E">"Got it" (ack)</h3>
+<p style="font-size:28px;line-height:1.4;color:#4A4D63">Our instant receipt to Slack's servers. No person sees it. Like the job ID sbatch prints.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#FBF8F3;border:1px solid #E2DCD0;border-radius:16px;padding:36px">
+<h3 style="font-size:36px;font-weight:700;color:#12142E">Keep-alive (waitUntil)</h3>
+<p style="font-size:28px;line-height:1.4;color:#4A4D63">Telling a serverless platform "don't shut me down yet, I'm still working". It only waits so long.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#FBF8F3;border:1px solid #E2DCD0;border-radius:16px;padding:36px">
+<h3 style="font-size:36px;font-weight:700;color:#12142E">Queue</h3>
+<p style="font-size:28px;line-height:1.4;color:#4A4D63">A to-do list. One part writes "handle Maya's message", a worker picks it up later. Like a cluster job queue.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#FBF8F3;border:1px solid #E2DCD0;border-radius:16px;padding:36px">
+<h3 style="font-size:36px;font-weight:700;color:#12142E">Duplicate protection</h3>
+<p style="font-size:28px;line-height:1.4;color:#4A4D63">Slack may send the same event twice. We skip IDs we've seen, like dropping duplicate rows by key.</p>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#4A4D63">UNISON · HOSTING · 04</p>
+
+</section></div></div>
+<div class="frame"><div class="scale"><section id="shapes" data-transition="fade" style="background:#F5F1EA;color:#12142E;font-family:'Bricolage Grotesque', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:12px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;color:#C4472F">TWO SHAPES OF HOSTING</p>
+<h2 style="font-size:64px;font-weight:700;line-height:1.1;color:#12142E">A shared cluster, or your own workstation</h2>
+</div>
+<div style="display:flex;flex-direction:row;gap:48px">
+<div style="flex:1;display:flex;flex-direction:column;gap:20px;background:#FBF8F3;border:1px solid #E2DCD0;border-radius:20px;padding:48px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#C4472F">SERVERLESS · VERCEL, CLOUDFLARE, LAMBDA</p>
+<h3 style="font-size:44px;font-weight:700;line-height:1.15;color:#12142E">Like a batch job on a cluster</h3>
+<ul style="font-size:28px;line-height:1.45;color:#4A4D63">
+<li>Starts on demand and scales on its own.</li>
+<li>Cheap when nobody is using it.</li>
+<li>The platform may stop your code once Slack has its "got it", before the real work is done.</li>
+</ul>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:20px;background:#FBF8F3;border:1px solid #E2DCD0;border-radius:20px;padding:48px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#C4472F">LONG-RUNNING · FLY.IO, RAILWAY, A VM</p>
+<h3 style="font-size:44px;font-weight:700;line-height:1.15;color:#12142E">Like your own workstation</h3>
+<ul style="font-size:28px;line-height:1.45;color:#4A4D63">
+<li>The process stays on all the time.</li>
+<li>Background work simply keeps running.</li>
+<li>One machine to keep healthy: a restart drops whatever was in flight.</li>
+</ul>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#4A4D63">UNISON · HOSTING · 05</p>
+
+</section></div></div>
+<div class="frame"><div class="scale"><section id="rules" data-transition="fade" style="background:#12142E;color:#F5F1EA;font-family:'Bricolage Grotesque', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:64px">
+<div style="display:flex;flex-direction:column;gap:12px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;color:#F0705A">TRUE FOR EVERY OPTION</p>
+<h2 style="font-size:64px;font-weight:700;line-height:1.1;color:#F5F1EA">Three things we must handle anyway</h2>
+</div>
+<div style="display:flex;flex-direction:row;gap:40px">
+<div style="flex:1;display:flex;flex-direction:column;gap:20px;border-top:4px solid #F0705A;padding:32px 0 0 0">
+<p style="font-size:96px;font-weight:800;line-height:1;color:#F0705A">1</p>
+<h3 style="font-size:40px;font-weight:700;line-height:1.15;color:#F5F1EA">Socket Mode has to go</h3>
+<p style="font-size:28px;line-height:1.45;color:#C9C6D6">Slack doesn't list Socket Mode apps in the Marketplace. Every option receives events over HTTP instead.</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:20px;border-top:4px solid #F0705A;padding:32px 0 0 0">
+<p style="font-size:96px;font-weight:800;line-height:1;color:#F0705A">2</p>
+<h3 style="font-size:40px;font-weight:700;line-height:1.15;color:#F5F1EA">Duplicate events</h3>
+<p style="font-size:28px;line-height:1.45;color:#C9C6D6">If Slack misses our "got it", it sends the same event again. The bot remembers recent event IDs so nobody gets a question twice.</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:20px;border-top:4px solid #F0705A;padding:32px 0 0 0">
+<p style="font-size:96px;font-weight:800;line-height:1;color:#F0705A">3</p>
+<h3 style="font-size:40px;font-weight:700;line-height:1.15;color:#F5F1EA">Unison Private</h3>
+<p style="font-size:28px;line-height:1.45;color:#C9C6D6">Enterprises run containers in their own AWS, GCP or Azure. What we host should package the same way.</p>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#8E8BA6">UNISON · HOSTING · 06</p>
+
+</section></div></div>
+<div class="frame"><div class="scale"><section id="opt1" data-transition="fade" style="background:#F5F1EA;color:#12142E;font-family:'Bricolage Grotesque', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:40px">
+<div style="display:flex;flex-direction:column;gap:12px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;color:#C4472F">OPTION 1 OF 4 · RECOMMENDED</p>
+<h2 style="font-size:64px;font-weight:700;line-height:1.1;color:#12142E">A container on a small host</h2>
+<p style="font-size:30px;line-height:1.35;color:#4A4D63">Fly.io, Railway or Render. One Node process that never sleeps.</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:row;gap:64px">
+<div style="width:640px;display:flex;flex-direction:column;gap:8px">
+<p style="background:#FBF8F3;border:1px solid #E2DCD0;border-radius:12px;padding:16px 24px;font-size:26px;color:#12142E">Slack</p>
+<p style="padding:0 0 0 24px;font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#C4472F">↓ event over HTTP</p>
+<div style="display:flex;flex-direction:column;gap:16px;background:#FBF8F3;border:2px solid #F0705A;border-radius:12px;padding:24px">
+<p style="font-size:28px;font-weight:700;color:#12142E">Your container · always on</p>
+<div style="display:flex;flex-direction:row;gap:16px">
+<p style="flex:1;background:#F5F1EA;border:1px solid #E2DCD0;border-radius:10px;padding:12px 16px;font-size:24px;color:#12142E">Receiver: "got it"</p>
+<p style="flex:1;background:#F5F1EA;border:1px solid #E2DCD0;border-radius:10px;padding:12px 16px;font-size:24px;color:#12142E">Worker: keeps going</p>
+</div>
+</div>
+<p style="padding:0 0 0 24px;font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#C4472F">↓ prompt</p>
+<p style="background:#FBF8F3;border:1px solid #E2DCD0;border-radius:12px;padding:16px 24px;font-size:26px;color:#12142E">Claude API</p>
+<p style="padding:16px 0 0 0;font-size:26px;line-height:1.4;color:#4A4D63"><b>Watch out:</b> one instance, so a restart drops in-flight turns. Fine at beta scale.</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#C4472F">SLOW LLM CALLS</p>
+<p style="font-size:28px;line-height:1.35;color:#12142E">Nothing special. The program never shuts down, so it keeps working after telling Slack "got it".</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#C4472F">CODE CHANGES</p>
+<p style="font-size:28px;line-height:1.35;color:#12142E">Smallest. Swap Socket Mode for an HTTP receiver and add duplicate protection.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#C4472F">COST NOW</p>
+<p style="font-size:28px;line-height:1.35;color:#12142E">Roughly $5–10 a month. Check current prices before choosing.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#C4472F">UNISON PRIVATE</p>
+<p style="font-size:28px;line-height:1.35;color:#12142E">The same Docker image runs in any customer's cloud.</p>
+</div>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#4A4D63">UNISON · HOSTING · 07</p>
+
+</section></div></div>
+<div class="frame"><div class="scale"><section id="opt2" data-transition="fade" style="background:#F5F1EA;color:#12142E;font-family:'Bricolage Grotesque', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:40px">
+<div style="display:flex;flex-direction:column;gap:12px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;color:#C4472F">OPTION 2 OF 4</p>
+<h2 style="font-size:64px;font-weight:700;line-height:1.1;color:#12142E">Vercel functions</h2>
+<p style="font-size:30px;line-height:1.35;color:#4A4D63">The plan's original pick. Managed, polished, scales on its own.</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:row;gap:64px">
+<div style="width:640px;display:flex;flex-direction:column;gap:8px">
+<p style="background:#FBF8F3;border:1px solid #E2DCD0;border-radius:12px;padding:16px 24px;font-size:26px;color:#12142E">Slack</p>
+<p style="padding:0 0 0 24px;font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#C4472F">↓</p>
+<p style="background:#FBF8F3;border:1px solid #E2DCD0;border-radius:12px;padding:16px 24px;font-size:26px;color:#12142E">Function A: tells Slack "got it"</p>
+<p style="padding:0 0 0 24px;font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#C4472F">↓</p>
+<p style="background:#FBF8F3;border:2px solid #F0705A;border-radius:12px;padding:16px 24px;font-size:26px;color:#12142E">Keep-alive (waitUntil) or a queue</p>
+<p style="padding:0 0 0 24px;font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#C4472F">↓</p>
+<p style="background:#FBF8F3;border:1px solid #E2DCD0;border-radius:12px;padding:16px 24px;font-size:26px;color:#12142E">Function B: slow work → Claude API</p>
+<p style="padding:16px 0 0 0;font-size:26px;line-height:1.4;color:#4A4D63"><b>Watch out:</b> functions have a maximum run time, so long work belongs in a queue.</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#C4472F">SLOW LLM CALLS</p>
+<p style="font-size:28px;line-height:1.35;color:#12142E">The platform may shut down after "got it". Ask it to wait (waitUntil) or hand the work to a queue.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#C4472F">CODE CHANGES</p>
+<p style="font-size:28px;line-height:1.35;color:#12142E">Medium. Vercel's Slack Agent Template covers much of the plumbing.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#C4472F">COST NOW</p>
+<p style="font-size:28px;line-height:1.35;color:#12142E">Pro plan, $20 per seat a month. Hobby isn't allowed for commercial use.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#C4472F">UNISON PRIVATE</p>
+<p style="font-size:28px;line-height:1.35;color:#12142E">Doesn't carry over. Customers would need Vercel, so Private needs separate packaging.</p>
+</div>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#4A4D63">UNISON · HOSTING · 08</p>
+
+</section></div></div>
+<div class="frame"><div class="scale"><section id="opt3" data-transition="fade" style="background:#F5F1EA;color:#12142E;font-family:'Bricolage Grotesque', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:40px">
+<div style="display:flex;flex-direction:column;gap:12px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;color:#C4472F">OPTION 3 OF 4</p>
+<h2 style="font-size:64px;font-weight:700;line-height:1.1;color:#12142E">Cloudflare Workers</h2>
+<p style="font-size:30px;line-height:1.35;color:#4A4D63">Where the website already lives. Fast and cheap, but not plain Node.</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:row;gap:64px">
+<div style="width:640px;display:flex;flex-direction:column;gap:8px">
+<p style="background:#FBF8F3;border:1px solid #E2DCD0;border-radius:12px;padding:16px 24px;font-size:26px;color:#12142E">Slack</p>
+<p style="padding:0 0 0 24px;font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#C4472F">↓</p>
+<p style="background:#FBF8F3;border:1px solid #E2DCD0;border-radius:12px;padding:16px 24px;font-size:26px;color:#12142E">Worker A: tells Slack "got it"</p>
+<p style="padding:0 0 0 24px;font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#C4472F">↓</p>
+<p style="background:#FBF8F3;border:2px solid #F0705A;border-radius:12px;padding:16px 24px;font-size:26px;color:#12142E">Cloudflare Queue or Durable Object</p>
+<p style="padding:0 0 0 24px;font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#C4472F">↓</p>
+<p style="background:#FBF8F3;border:1px solid #E2DCD0;border-radius:12px;padding:16px 24px;font-size:26px;color:#12142E">Worker B: slow work → Claude API</p>
+<p style="padding:16px 0 0 0;font-size:26px;line-height:1.4;color:#4A4D63"><b>Upside:</b> one vendor for the website, DNS, email and the bot.</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#C4472F">SLOW LLM CALLS</p>
+<p style="font-size:28px;line-height:1.35;color:#12142E">It waits only about 30 s after "got it", too short for some turns, so the work goes through a queue.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#C4472F">CODE CHANGES</p>
+<p style="font-size:28px;line-height:1.35;color:#12142E">Largest. Bolt isn't built for Workers, so the Slack layer likely moves to another library.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#C4472F">COST NOW</p>
+<p style="font-size:28px;line-height:1.35;color:#12142E">Very cheap. The paid Workers plan starts around $5 a month.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#C4472F">UNISON PRIVATE</p>
+<p style="font-size:28px;line-height:1.35;color:#12142E">Doesn't carry over. Customers would need Cloudflare.</p>
+</div>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#4A4D63">UNISON · HOSTING · 09</p>
+
+</section></div></div>
+<div class="frame"><div class="scale"><section id="opt4" data-transition="fade" style="background:#F5F1EA;color:#12142E;font-family:'Bricolage Grotesque', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:40px">
+<div style="display:flex;flex-direction:column;gap:12px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;color:#C4472F">OPTION 4 OF 4</p>
+<h2 style="font-size:64px;font-weight:700;line-height:1.1;color:#12142E">Cloud Run or AWS</h2>
+<p style="font-size:30px;line-height:1.35;color:#4A4D63">The big clouds. The same container as option 1, with more knobs.</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:row;gap:64px">
+<div style="width:640px;display:flex;flex-direction:column;gap:8px">
+<p style="background:#FBF8F3;border:1px solid #E2DCD0;border-radius:12px;padding:16px 24px;font-size:26px;color:#12142E">Slack</p>
+<p style="padding:0 0 0 24px;font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#C4472F">↓ event over HTTP</p>
+<div style="display:flex;flex-direction:column;gap:16px;background:#FBF8F3;border:2px solid #F0705A;border-radius:12px;padding:24px">
+<p style="font-size:28px;font-weight:700;color:#12142E">Container · scales to zero</p>
+<p style="font-size:24px;line-height:1.4;color:#4A4D63">CPU after "got it" must be switched on, or the work crawls.</p>
+</div>
+<p style="padding:0 0 0 24px;font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#C4472F">↓ prompt</p>
+<p style="background:#FBF8F3;border:1px solid #E2DCD0;border-radius:12px;padding:16px 24px;font-size:26px;color:#12142E">Claude API</p>
+<p style="padding:16px 0 0 0;font-size:26px;line-height:1.4;color:#4A4D63"><b>Watch out:</b> accounts, permissions and networking cost a two-person team real time.</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#C4472F">SLOW LLM CALLS</p>
+<p style="font-size:28px;line-height:1.35;color:#12142E">Works, but Cloud Run slows the CPU after "got it" unless a setting (instance-based billing) is on.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#C4472F">CODE CHANGES</p>
+<p style="font-size:28px;line-height:1.35;color:#12142E">Small. The same container as option 1.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#C4472F">COST NOW</p>
+<p style="font-size:28px;line-height:1.35;color:#12142E">Low at beta volume, with free tiers to start.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#C4472F">UNISON PRIVATE</p>
+<p style="font-size:28px;line-height:1.35;color:#12142E">Native. This is where enterprise customers already run things.</p>
+</div>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#4A4D63">UNISON · HOSTING · 10</p>
+
+</section></div></div>
+<div class="frame"><div class="scale"><section id="compare" data-transition="fade" style="background:#F5F1EA;color:#12142E;font-family:'Bricolage Grotesque', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:12px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;color:#C4472F">SIDE BY SIDE</p>
+<h2 style="font-size:64px;font-weight:700;line-height:1.1;color:#12142E">The four options at a glance</h2>
+</div>
+<table style="font-family:'Bricolage Grotesque', Arial, sans-serif;font-size:28px;color:#12142E;background:#FBF8F3;border:1px solid #E2DCD0;border-radius:16px">
+<tr style="background:#12142E">
+<th style="width:22%;color:#F5F1EA;padding:16px 20px"></th>
+<th style="width:19.5%;color:#F0705A">1 · Container (pick)</th>
+<th style="width:19.5%;color:#F5F1EA">2 · Vercel</th>
+<th style="width:19.5%;color:#F5F1EA">3 · Cloudflare</th>
+<th style="width:19.5%;color:#F5F1EA">4 · Cloud Run / AWS</th>
+</tr>
+<tr>
+<td>Slow LLM calls</td>
+<td style="color:#C4472F">Just works</td>
+<td>Keep-alive or queue</td>
+<td>Queue needed</td>
+<td>Needs a CPU setting</td>
+</tr>
+<tr style="background:#F5F1EA">
+<td>Code changes</td>
+<td style="color:#C4472F">Smallest</td>
+<td>Medium</td>
+<td>Largest</td>
+<td>Small</td>
+</tr>
+<tr>
+<td>Cost now</td>
+<td style="color:#C4472F">~$5–10 / month</td>
+<td>$20 / seat / month</td>
+<td>~$5 / month</td>
+<td>Low</td>
+</tr>
+<tr style="background:#F5F1EA">
+<td>Unison Private</td>
+<td style="color:#C4472F">Same image</td>
+<td>Separate path</td>
+<td>Separate path</td>
+<td>Native</td>
+</tr>
+<tr>
+<td>Ops effort</td>
+<td style="color:#C4472F">Low</td>
+<td>Lowest</td>
+<td>Low</td>
+<td>Highest</td>
+</tr>
+</table>
+<p style="font-size:30px;line-height:1.4;color:#4A4D63">Prices are rough and change often. Check them before committing.</p>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#4A4D63">UNISON · HOSTING · 11</p>
+
+</section></div></div>
+<div class="frame"><div class="scale"><section id="oneimage" data-transition="fade" style="background:#12142E;color:#F5F1EA;font-family:'Bricolage Grotesque', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:40px">
+<div style="display:flex;flex-direction:column;gap:12px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;color:#F0705A">WHY A CONTAINER</p>
+<h2 style="font-size:64px;font-weight:700;line-height:1.1;color:#F5F1EA">One image, two products</h2>
+</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:16px">
+<div style="width:760px;display:flex;flex-direction:column;align-items:center;gap:8px;background:#F0705A;border-radius:16px;padding:28px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#12142E">DOCKER IMAGE</p>
+<h3 style="font-size:40px;font-weight:800;color:#12142E">unison-bot</h3>
+</div>
+<div style="width:1664px;display:flex;flex-direction:row;gap:48px">
+<p style="flex:1;text-align:center;font-size:44px;color:#F0705A">↙</p>
+<p style="flex:1;text-align:center;font-size:44px;color:#F0705A">↘</p>
+</div>
+<div style="width:1664px;display:flex;flex-direction:row;gap:48px">
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;background:#1E2142;border:1px solid #3A3D66;border-radius:16px;padding:36px">
+<h3 style="font-size:40px;font-weight:700;color:#F5F1EA">Unison Cloud</h3>
+<p style="font-size:28px;line-height:1.4;color:#C9C6D6">We run it on Fly.io or Railway, with our Claude key. Sold through the Slack Marketplace.</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;background:#1E2142;border:1px solid #3A3D66;border-radius:16px;padding:36px">
+<h3 style="font-size:40px;font-weight:700;color:#F5F1EA">Unison Private</h3>
+<p style="font-size:28px;line-height:1.4;color:#C9C6D6">The customer runs it in their AWS, GCP or Azure, with their own LLM key. Data never touches us.</p>
+</div>
+</div>
+</div>
+<p style="font-size:30px;line-height:1.4;color:#F5F1EA">"Can a customer deploy in under 10 minutes?" becomes <span style="color:#F0705A">"can they run one container with a few environment variables?"</span></p>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#8E8BA6">UNISON · HOSTING · 12</p>
+
+</section></div></div>
+<div class="frame"><div class="scale"><section id="dedupe" data-transition="fade" style="background:#F5F1EA;color:#12142E;font-family:'Bricolage Grotesque', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:12px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;color:#C4472F">DUPLICATE PROTECTION</p>
+<h2 style="font-size:64px;font-weight:700;line-height:1.1;color:#12142E">Remember what we've already handled</h2>
+</div>
+<div style="display:flex;flex-direction:row;gap:64px">
+<div style="flex:1;display:flex;flex-direction:column;gap:20px">
+<div style="display:flex;flex-direction:row;align-items:center;gap:24px">
+<p style="width:260px;background:#FBF8F3;border:1px solid #E2DCD0;border-radius:10px;padding:12px 20px;font-family:'JetBrains Mono', 'Courier New', monospace;font-size:26px;color:#12142E">Ev041</p>
+<p style="font-size:32px;color:#C4472F">→</p>
+<p style="font-size:28px;color:#12142E">New: handle it, remember the ID</p>
+</div>
+<div style="display:flex;flex-direction:row;align-items:center;gap:24px">
+<p style="width:260px;background:#FBF8F3;border:1px solid #E2DCD0;border-radius:10px;padding:12px 20px;font-family:'JetBrains Mono', 'Courier New', monospace;font-size:26px;color:#12142E">Ev042</p>
+<p style="font-size:32px;color:#C4472F">→</p>
+<p style="font-size:28px;color:#12142E">New: handle it, remember the ID</p>
+</div>
+<div style="display:flex;flex-direction:row;align-items:center;gap:24px">
+<p style="width:260px;background:#FBF8F3;border:2px dashed #F0705A;border-radius:10px;padding:12px 20px;font-family:'JetBrains Mono', 'Courier New', monospace;font-size:26px;color:#C4472F">Ev042 again</p>
+<p style="font-size:32px;color:#C4472F">→</p>
+<p style="font-size:28px;color:#12142E"><b>Seen already: skip it</b></p>
+</div>
+</div>
+<div style="width:560px;display:flex;flex-direction:column;gap:12px;background:#12142E;border-radius:16px;padding:36px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#F0705A">MEMORY</p>
+<h3 style="font-size:36px;font-weight:700;color:#F5F1EA">Recent event IDs</h3>
+<p style="font-size:26px;line-height:1.4;color:#C9C6D6">Kept for a few minutes, then forgotten. IDs only, no message content.</p>
+</div>
+</div>
+<div style="display:flex;flex-direction:row;gap:48px">
+<p style="flex:1;font-size:28px;line-height:1.4;color:#4A4D63"><b>Now, one instance:</b> an in-memory map with an expiry time. No database.</p>
+<p style="flex:1;font-size:28px;line-height:1.4;color:#4A4D63"><b>Later, several instances:</b> a small shared store such as Redis, still holding IDs only.</p>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#4A4D63">UNISON · HOSTING · 13</p>
+
+</section></div></div>
+<div class="frame"><div class="scale"><section id="decision" data-transition="fade" style="background:#F0705A;color:#12142E;font-family:'Bricolage Grotesque', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:12px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;letter-spacing:2px;color:#12142E">RECOMMENDATION</p>
+<h2 style="font-size:80px;font-weight:800;line-height:1.05;color:#12142E">Start with a container on a small host</h2>
+</div>
+<div style="display:flex;flex-direction:row;gap:32px">
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;border-top:3px solid #12142E;padding:24px 0 0 0">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#12142E">STEP 1</p>
+<p style="font-size:30px;line-height:1.35;color:#12142E">Add an HTTP receiver next to Socket Mode.</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;border-top:3px solid #12142E;padding:24px 0 0 0">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#12142E">STEP 2</p>
+<p style="font-size:30px;line-height:1.35;color:#12142E">Add duplicate protection with an event-ID cache.</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;border-top:3px solid #12142E;padding:24px 0 0 0">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#12142E">STEP 3</p>
+<p style="font-size:30px;line-height:1.35;color:#12142E">Write a Dockerfile and test it locally.</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;border-top:3px solid #12142E;padding:24px 0 0 0">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#12142E">STEP 4</p>
+<p style="font-size:30px;line-height:1.35;color:#12142E">Deploy to Fly.io or Railway and point Slack at it.</p>
+</div>
+</div>
+<p style="font-size:32px;line-height:1.4;color:#12142E"><b>What would change this:</b> big traffic spikes soon, or a wish for a fully managed platform. Then Vercel is the safer second choice.</p>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#12142E">UNISON · HOSTING · 14</p>
+
+</section></div></div>
+<script>
+function fit(){document.querySelectorAll('.frame').forEach(f=>f.firstElementChild.style.transform='scale('+f.clientWidth/1920+')')}
+addEventListener('resize',fit);fit();
+</script>
+</body></html>
