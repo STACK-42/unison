@@ -6,21 +6,55 @@ import type { Brief, SharedConstraint } from "./types.ts";
 export const MAX_NOTES_CHARS = 300;
 export const MAX_DECISION_CHARS = 500;
 
-const CandidateSchema = z.object({
-  decision: z.string().describe("A one or two sentence decision that the team can commit to. Start with a verb: Choose, Combine, Defer, etc."),
-  satisfies: z.array(z.boolean()).describe("For each constraint in order: true if this decision satisfies it, false if it conflicts or ignores it."),
+const CandidatesSchema = z.object({
+  candidates: z
+    .array(
+      z.object({
+        decision: z.string().describe("A one or two sentence decision that the team can commit to. Start with a verb: Choose, Combine, Defer, etc."),
+      }),
+    )
+    .min(1)
+    .max(5),
 });
 
-const CandidatesSchema = z.object({
-  candidates: z.array(CandidateSchema).min(1).max(5),
-});
+/**
+ * The judge's answer for every candidate against every constraint. Lengths are exact, so a judge that skips one
+ * fails the schema and the provider chain moves on, instead of a short list quietly counting as "unmet".
+ */
+function judgeSchema(candidates: number, constraints: number) {
+  const check = z.object({
+    constraint: z.number().int().describe("The number of the constraint this check is about, as listed (1, 2, …)."),
+    met: z.boolean().describe("true only if the decision's own words commit to something that meets this constraint."),
+    evidence: z.string().describe("If met: the exact words from the decision that meet it, copied verbatim. If not met: what is missing, in a few words."),
+  });
+  return z.object({
+    verdicts: z
+      .array(z.object({ checks: z.array(check).length(constraints).describe("One check per constraint, in the order given.") }))
+      .length(candidates)
+      .describe("One verdict per candidate, in the order given."),
+  });
+}
 
 const NotesSchema = z.object({
   notes: z.string().describe("One or two sentences explaining any tradeoffs, what gets deferred, or what will need to happen next."),
 });
 
+/** Lowercase, drop punctuation and collapse spaces, so a quote still matches after small formatting changes. */
+const normalize = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+
+/** A "met" verdict counts only if its quoted evidence really appears in the decision. */
+export function grounded(decision: string, check: { met: boolean; evidence: string }): boolean {
+  const quote = normalize(check.evidence);
+  return check.met && quote.length > 0 && normalize(decision).includes(quote);
+}
+
 export interface Candidate {
   decision: string;
+  /** One per constraint, in order: did the judge find it met, with evidence quoted from the decision? */
   satisfies: boolean[];
   score: number;
   notes: string;
@@ -42,9 +76,10 @@ function buildSynthesisPrompt(
     "Your job: generate 3 to 5 candidate decisions that could satisfy as many constraints as possible.",
     "",
     "For each candidate:",
-    "- Write it as one or two clear sentences that someone can commit to.",
+    "- Write it as one or two clear sentences, under 60 words, that someone can commit to.",
     '- Neutral outsider voice: "the team", "the sales team". Never "we", "us" or "our". Do not name people.',
-    "- Mark which constraints it satisfies (true) or leaves unmet (false).",
+    "- State what the team will do: who, what, and when. Meet a constraint with a concrete action, never by restating it or promising its outcome (\"generates $2M\" is a hope, not a plan).",
+    "- Do not mention the constraints themselves or say whose need a part meets.",
     "- A decision that satisfies all constraints is ideal; one that satisfies 80% is strong.",
     "- The team will choose one of these, so be concrete and specific.",
     "",
@@ -57,17 +92,54 @@ function buildSynthesisPrompt(
   };
 }
 
+function buildJudgePrompt(
+  decisions: string[],
+  constraints: Array<{ name: string; text: string }>,
+): { system: string; messages: Array<{ role: "user" | "assistant"; content: string }> } {
+  const system = [
+    "You are a strict reviewer. You check whether proposed team decisions meet each person's stated constraint.",
+    "",
+    "Rules:",
+    "- Judge only what the decision's words commit to. Do not give credit for what it might imply, or for what the team could do later.",
+    "- A partial match is not a match. If the constraint asks for two things and the decision commits to one, it is not met.",
+    "- Restating the constraint or promising its outcome is not meeting it. The decision must commit to an action that would achieve it.",
+    "- When a constraint is met, copy the exact words from the decision that meet it. Do not paraphrase. If the constraint has several parts, copy the shortest single stretch of the decision that covers all of them.",
+    "- Judge every constraint for every decision, in the order given.",
+  ].join("\n");
+  const content = [
+    "Constraints:",
+    ...constraints.map((c, i) => `${i + 1}. ${c.name}: ${c.text}`),
+    "",
+    "Decisions:",
+    ...decisions.map((d, i) => `${i + 1}. ${d}`),
+  ].join("\n");
+  return { system, messages: [{ role: "user", content }] };
+}
+
 export async function synthesize(llm: LLM, brief: Brief, constraints: SharedConstraint[]): Promise<Candidate[]> {
+  // 1. Generate candidates. The writer does not score its own work.
   const prompt = buildSynthesisPrompt(brief, constraints);
   const { value } = await llm.object(CandidatesSchema, { ...prompt, maxTokens: 800 });
+  const decisions = value.candidates.map((c) => c.decision.trim());
 
-  // Score each candidate: how many constraints does it satisfy?
-  const scored = value.candidates.map((c) => {
-    const score = c.satisfies.filter(Boolean).length;
-    return { ...c, score };
+  // 2. A separate call judges each candidate against each constraint, quoting its evidence.
+  const { value: judged } = await llm.object(judgeSchema(decisions.length, constraints.length), {
+    ...buildJudgePrompt(decisions, constraints),
+    maxTokens: 300 + 120 * decisions.length * constraints.length,
   });
 
-  // Sort by score (descending), then generate notes for the top one.
+  // 3. Score: a constraint counts as met only when the quoted evidence is really in the decision.
+  const scored = decisions.map((decision, i) => {
+    // Line checks up by the constraint number the judge wrote, not by position: judges sometimes shuffle the order.
+    const checks = judged.verdicts[i]!.checks;
+    const satisfies = constraints.map((_, k) => {
+      const check = checks.find((c) => c.constraint === k + 1);
+      return check ? grounded(decision, check) : false;
+    });
+    return { decision, satisfies, score: satisfies.filter(Boolean).length };
+  });
+
+  // Sort by score (descending); ties keep the writer's order.
   scored.sort((a, b) => b.score - a.score);
   const top = scored[0];
   if (!top) throw new Error("No candidates generated");

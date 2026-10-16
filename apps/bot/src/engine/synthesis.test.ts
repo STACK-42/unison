@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { LLM } from "../llm/index.ts";
 import { fakeProvider } from "../llm/providers/fake.ts";
 import type { CompletionRequest } from "../llm/index.ts";
-import { synthesize, MAX_NOTES_CHARS } from "./synthesis.ts";
+import { grounded, synthesize, MAX_NOTES_CHARS } from "./synthesis.ts";
 import type { Brief } from "./types.ts";
 
 const brief: Brief = {
@@ -25,79 +25,141 @@ const constraints = [
   },
 ];
 
+const PRODUCT_LED = "Ship product-led first, with the sales team on mid-market accounts.";
+const SELF_SERVE = "Commit to self-serve onboarding in Q1 with two engineers.";
+const HYBRID = "Launch product-led with self-serve onboarding in Q1 using two engineers, and the sales team works the biggest accounts toward $2M.";
+
+type Check = { met: boolean; evidence: string };
+const met = (evidence: string): Check => ({ met: true, evidence });
+const unmet = (evidence = "not addressed"): Check => ({ met: false, evidence });
+
+const numbered = (checks: Check[]) => checks.map((c, i) => ({ constraint: i + 1, ...c }));
+
+/** A scripted model that answers each kind of call: writer, judge, notes. */
+function scripted(answers: { candidates: string[]; verdicts: Check[][]; notes?: string }) {
+  const calls: string[] = [];
+  const llm = new LLM(
+    [
+      fakeProvider((req: CompletionRequest) => {
+        if (req.system?.includes("strict reviewer")) {
+          calls.push("judge");
+          return JSON.stringify({ verdicts: answers.verdicts.map((checks) => ({ checks: numbered(checks) })) });
+        }
+        if (req.messages.some((m) => m.role === "assistant")) {
+          calls.push("notes");
+          return JSON.stringify({ notes: answers.notes ?? "A tradeoff." });
+        }
+        calls.push("writer");
+        return JSON.stringify({ candidates: answers.candidates.map((decision) => ({ decision })) });
+      }),
+    ],
+    () => {},
+  );
+  return { llm, calls };
+}
+
 describe("synthesis", () => {
-  it("generates candidates and scores them by constraint satisfaction", async () => {
-    let callCount = 0;
+  it("a separate judge scores the candidates, and the best one wins", async () => {
+    const { llm, calls } = scripted({
+      candidates: [PRODUCT_LED, SELF_SERVE, HYBRID],
+      verdicts: [
+        [unmet(), met("sales team on mid-market accounts")],
+        [met("self-serve onboarding in Q1 with two engineers"), unmet()],
+        [met("self-serve onboarding in Q1 using two engineers"), met("the sales team works the biggest accounts toward $2M")],
+      ],
+    });
+
+    const [top] = await synthesize(llm, brief, constraints);
+    assert.equal(top!.decision, HYBRID);
+    assert.deepEqual(top!.satisfies, [true, true]);
+    assert.equal(top!.score, 2);
+    assert.match(top!.notes, /satisfies everyone/);
+    assert.deepEqual(calls, ["writer", "judge"]);
+  });
+
+  it("does not count a 'met' whose quote is not in the decision", async () => {
+    const { llm } = scripted({
+      candidates: [SELF_SERVE, HYBRID],
+      verdicts: [
+        // The judge claims both, but the second quote was never written in this decision.
+        [met("self-serve onboarding in Q1 with two engineers"), met("the sales team works the biggest accounts")],
+        [met("self-serve onboarding in Q1 using two engineers"), unmet()],
+      ],
+    });
+
+    const [top] = await synthesize(llm, brief, constraints);
+    assert.equal(top!.decision, SELF_SERVE); // tie at 1; the writer's order breaks it
+    assert.deepEqual(top!.satisfies, [true, false]);
+  });
+
+  it("a judge that skips a check fails the schema and the next provider answers", async () => {
+    const warnings: string[] = [];
+    const lazy = fakeProvider((req) => {
+      if (req.system?.includes("strict reviewer")) return JSON.stringify({ verdicts: [{ checks: numbered([met("self-serve onboarding")]) }] }); // one check for two constraints
+      if (req.messages.some((m) => m.role === "assistant")) return JSON.stringify({ notes: "Revenue is not covered yet." });
+      return JSON.stringify({ candidates: [{ decision: SELF_SERVE }] });
+    });
+    const careful = fakeProvider((req) =>
+      req.system?.includes("strict reviewer")
+        ? JSON.stringify({ verdicts: [{ checks: numbered([met("self-serve onboarding"), unmet()]) }] })
+        : "unused",
+    );
+    const llm = new LLM([lazy, careful], (m) => warnings.push(m));
+
+    const [top] = await synthesize(llm, brief, constraints);
+    assert.deepEqual(top!.satisfies, [true, false]);
+    assert.equal(warnings.length, 1); // only the judge call fell back
+    assert.match(warnings[0]!, /falling back/);
+  });
+
+  it("lines checks up by constraint number when the judge shuffles them", async () => {
     const llm = new LLM(
       [
-        fakeProvider((req: CompletionRequest) => {
-          callCount++;
-          if (callCount === 1) {
-            return JSON.stringify({
-              candidates: [
-                {
-                  decision: "Ship product-led first. Maya's team focuses on mid-market accounts. Self-serve onboarding ships in Q2.",
-                  satisfies: [false, true],
-                },
-                {
-                  decision: "Commit to self-serve onboarding in Q1 with two engineers. Mid-market sales to follow in Q2.",
-                  satisfies: [true, false],
-                },
-                {
-                  decision: "Hybrid: launch product-led with self-serve onboarding (Q1). Maya's team covers the biggest accounts for $2M target.",
-                  satisfies: [true, true],
-                },
-              ],
-            });
-          }
-          return JSON.stringify({ notes: "This satisfies both constraints." });
-        }),
+        fakeProvider((req) =>
+          req.system?.includes("strict reviewer")
+            ? JSON.stringify({ verdicts: [{ checks: [{ constraint: 2, ...unmet() }, { constraint: 1, ...met("two engineers") }] }] })
+            : req.messages.some((m) => m.role === "assistant")
+              ? JSON.stringify({ notes: "Revenue is not covered yet." })
+              : JSON.stringify({ candidates: [{ decision: SELF_SERVE }] }),
+        ),
       ],
       () => {},
     );
-
-    const candidates = await synthesize(llm, brief, constraints);
-    assert.equal(candidates.length, 1); // Returns top one only
-    assert.match(candidates[0].decision, /product-led/i);
-    assert.equal(candidates[0].score, 2); // Satisfies both
-    assert.ok(candidates[0].notes.length <= MAX_NOTES_CHARS);
+    const [top] = await synthesize(llm, brief, constraints);
+    assert.deepEqual(top!.satisfies, [true, false]);
   });
 
   it("clips notes to the max length", async () => {
-    let callCount = 0;
-    const llm = new LLM(
-      [
-        fakeProvider((req: CompletionRequest) => {
-          callCount++;
-          if (callCount === 1) {
-            return JSON.stringify({
-              candidates: [{ decision: "Test.", satisfies: [true, false] }],
-            });
-          }
-          return JSON.stringify({ notes: "x".repeat(500) });
-        }),
-      ],
-      () => {},
-    );
+    const { llm, calls } = scripted({
+      candidates: [SELF_SERVE],
+      verdicts: [[met("two engineers"), unmet()]],
+      notes: "x".repeat(500),
+    });
 
-    const candidates = await synthesize(llm, brief, constraints);
-    assert.ok(candidates[0].notes.length <= MAX_NOTES_CHARS);
-    assert.match(candidates[0].notes, /…$/);
+    const [top] = await synthesize(llm, brief, constraints);
+    assert.ok(top!.notes.length <= MAX_NOTES_CHARS);
+    assert.match(top!.notes, /…$/);
+    assert.deepEqual(calls, ["writer", "judge", "notes"]);
   });
 
   it("handles all constraints unmet", async () => {
-    const llm = new LLM(
-      [
-        fakeProvider((req: CompletionRequest) => {
-          return JSON.stringify({
-            candidates: [{ decision: "Defer all decisions to 2028.", satisfies: [false, false] }],
-          });
-        }),
-      ],
-      () => {},
-    );
+    const { llm } = scripted({ candidates: ["Defer all decisions to 2028."], verdicts: [[unmet(), unmet()]] });
+    const [top] = await synthesize(llm, brief, constraints);
+    assert.match(top!.notes, /2 constraints? unmet/);
+  });
+});
 
-    const candidates = await synthesize(llm, brief, constraints);
-    assert.match(candidates[0].notes, /2 constraints? unmet/);
+describe("grounded", () => {
+  it("tolerates case, punctuation and spacing, but not paraphrase", () => {
+    const decision = "Ship self-serve onboarding in Q1, with two engineers.";
+    assert.equal(grounded(decision, met("Self-serve onboarding in Q1 with two engineers")), true);
+    assert.equal(grounded(decision, met("ship self serve onboarding  in q1")), true);
+    assert.equal(grounded(decision, met("launch onboarding early")), false);
+    assert.equal(grounded(decision, met("")), false);
+    assert.equal(grounded(decision, unmet("Ship self-serve onboarding")), false);
+  });
+
+  it("works for Arabic text", () => {
+    assert.equal(grounded("نطلق الخدمة الذاتية في الربع الأول.", met("الخدمة الذاتية")), true);
   });
 });
