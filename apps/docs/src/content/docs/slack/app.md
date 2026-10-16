@@ -17,6 +17,7 @@ The app is defined by `apps/bot/manifest.json` and built with [Bolt for JavaScri
 | `channels:history`, `groups:history` | Reading the brief's thread (constraints, Receipt) in public and private channels |
 | `assistant:write` | Suggested prompts and the "is thinking…" status |
 | `users:read` | Names to use in messages and prompts |
+| `channels:read`, `groups:read` | Finding decision-log channels Unison is in, checking whether a decision's channel is private, and the `member_joined_channel` event |
 
 ## Handlers
 
@@ -30,7 +31,18 @@ The app is defined by `apps/bot/manifest.json` and built with [Bolt for JavaScri
 | All constraints in | Synthesize, send a Proposed decision to the decider's DM | Automatic |
 | `approve_decision` button | Post the Receipt (thread and channel) | The decider, once |
 | `edit_decision` button + modal | Same, with the edited decision | The decider, once |
-| `sign_off` button | Record "I can live with this" on the Receipt | Each participant except the decider, once |
+| `sign_off` button | Record "I can live with this" on the Receipt and its log copies | Each participant except the decider, once |
+| `member_joined_channel` (Unison joins a log channel) | Post a note that this channel is now a decision log | Anyone who can invite Unison |
+
+## Decision log
+
+Anyone can turn the log on or off with Slack's own controls. Nothing is stored.
+
+- **On:** invite `@Unison` to a channel named `#decisions`, or any name with both "decision" and "log" (`#decision-log`, `#logs-decisions`). `isLogChannelName()` in `state.ts` is the rule.
+- **Off:** remove Unison from that channel.
+- When the decider approves, Unison posts a copy of the Receipt (no buttons, with a link to the thread) in up to 3 such channels. The copies' locations go in the Receipt's metadata, so each sign-off updates them too.
+- Decisions made in private channels, DMs or group DMs are never copied: the log's members may not be allowed to see them.
+- A failed copy never blocks the Receipt. It is logged as a warning.
 
 Refusals ("Only the decider can approve…") are sent so only the clicker sees them.
 

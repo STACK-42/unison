@@ -16,6 +16,8 @@ Unison has no database. Slack's API terms require minimal retention and forbid t
 | Link from a DM to its decision | Metadata on Unison's opening DM message | `unison_interview` |
 | A private interview | The DM itself, re-read each turn | none |
 | The decision text and who has confirmed | Metadata on the Receipt reply | `unison_receipt` |
+| Where the Receipt's log copies are (channel and ts) | `log` in the Receipt's metadata | `unison_receipt` |
+| Whether the decision log is on | Unison's membership in a log channel (nothing stored) | none |
 
 ## Measured limits (October 7, 2026)
 

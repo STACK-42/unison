@@ -30,6 +30,21 @@ export interface ReceiptMeta {
   v: 1;
   decision: string;
   signedIds: string[];
+  /** Copies in decision-log channels, kept in step as people sign. */
+  log?: Array<{ channel: string; ts: string }>;
+}
+
+/** At most this many log channels get a copy of each Receipt. */
+export const MAX_LOG_CHANNELS = 3;
+
+/**
+ * The decision log is on in a channel when Unison is a member of it and its name says so:
+ * #decisions, or any name with both "decision" and "log" (#decision-log, #logs-decisions).
+ * Invite @Unison to turn it on, remove it to turn it off. Nothing is stored.
+ */
+export function isLogChannelName(name: string | undefined): boolean {
+  if (!name) return false;
+  return name === "decisions" || (name.includes("decision") && name.includes("log"));
 }
 
 /** People who confirm "I can live with this": every participant except the decider, who approved it. */

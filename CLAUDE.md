@@ -8,7 +8,7 @@ Monorepo. Each app has its own folder and its own `package.json`; there is no ro
 
 - `apps/web/` is the **live**, public website at **preunison.com** (domain on Cloudflare).
 - `apps/docs/` is the engineering docs site (Starlight, Astro 7). Pages are Markdown in `src/content/docs/`; the build also emits `/llms.txt` for AI tools. Intended host: `docs.preunison.com` on Cloudflare Pages (not deployed yet).
-- `apps/bot/` is the Slack app, **working core loop**: brief drafting → parallel private interviews → constraint approval → synthesis → decider approval → receipt → sign-offs. Missing: decision log (#decisions channel) and website integration (plan: `learn/02-30-day-launch-plan.md`).
+- `apps/bot/` is the Slack app, **working core loop**: brief drafting → parallel private interviews → constraint approval → synthesis → decider approval → receipt → sign-offs. Decision log: invite @Unison to `#decisions` (or a name with "decision" and "log") to copy public-channel Receipts there; remove it to stop. Missing: website integration (plan: `learn/02-30-day-launch-plan.md`).
 
 The website and the bot share a repo on purpose. The site hosts pages the Slack app depends on: the privacy policy and support URLs required by the Marketplace, and later "Add to Slack", the post-install landing page, and billing. Trust claims on the site (e.g. "stores nothing") must match what the bot actually does, so change them together.
 
@@ -113,7 +113,7 @@ Product invariants from the deck. Design and code must respect these:
 - **Unison never decides.** A named person always makes the call. (Implemented: decider approval card, not majority vote.)
 - **Shares constraints, never opinions.** Each participant approves every summary of what they said before it is shared with others. (Implemented: privacy rule in interview prompt; opinions filtered by the LLM.)
 - **Everyone confirms before finalizing.** After the decider approves, others click "I can live with this" to confirm. (Implemented: sign-off buttons on Receipt.)
-- The decision log is the intended moat. (Next: #decisions channel with searchable Receipts.)
+- The decision log is the intended moat. (Implemented: Receipts from public channels are copied to any `#decisions` log channel Unison is invited to.)
 
 Working product decisions (agreed with A, Oct 2026; revisit if they block the build):
 - **No web dashboard in the MVP.** People find past decisions in Slack: their private chat stays in their own DM with the app (only they see it), the Decision Receipt is posted in the originating channel, and every Receipt is also posted to a `#decisions` channel that serves as the decision log, found with Slack search. A later dashboard must stay zero-copy: sign in with Slack and read Receipts live from Slack, never store them.

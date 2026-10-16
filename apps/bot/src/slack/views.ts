@@ -88,6 +88,15 @@ export function decisionProposalBlocks(proposal: DecisionProposal): KnownBlock[]
   ];
 }
 
+/** The Receipt as posted in a decision-log channel: same record, no buttons, a link back to where it was decided. */
+export function logCopyBlocks(p: Pointer, d: DecisionMeta, shared: ConstraintMeta[], r: ReceiptMeta, permalink?: string): KnownBlock[] {
+  const [record] = receiptBlocks(p, d, shared, r);
+  const pending = signersOf(d).filter((id) => !r.signedIds.includes(id)).length;
+  const status = pending ? `Waiting on ${pending} to confirm.` : "Final.";
+  const where = `Decided in <#${p.channel}>` + (permalink ? ` (<${permalink}|open the thread>)` : "");
+  return [record!, context(`${where}. ${status}`)];
+}
+
 export function receiptBlocks(p: Pointer, d: DecisionMeta, shared: ConstraintMeta[], r: ReceiptMeta): KnownBlock[] {
   const lines = [`*Decision Receipt*`, `*Question:* ${d.question}`, `*Decision:*\n${quote(r.decision)}`, `*Decided by:* <@${d.deciderId}>`];
   if (shared.length) lines.push(`*Constraints, each approved by its owner:*\n${shared.map((s) => `• <@${s.userId}>: ${s.text}`).join("\n")}`);

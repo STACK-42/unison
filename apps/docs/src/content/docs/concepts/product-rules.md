@@ -26,4 +26,4 @@ A hybrid (self-serve for small accounts, sales for the biggest) can meet both ne
 
 ## The decision log is the moat
 
-Every Receipt is a record: the question, the decision, the constraints behind it, who decided, who agreed. Over time that log answers "why did we decide this?" It must stay in the customer's Slack, readable with Slack search.
+Every Receipt is a record: the question, the decision, the constraints behind it, who decided, who agreed. Over time that log answers "why did we decide this?" It must stay in the customer's Slack, readable with Slack search. Invite `@Unison` to `#decisions` (or any channel named with "decision" and "log") and every Receipt from a public channel is copied there; remove it to stop.

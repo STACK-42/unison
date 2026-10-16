@@ -20,4 +20,5 @@ sidebar:
 | DM history read per turn | last 100 messages | `loadInterview()`, `slack/state.ts` |
 | Duplicate-event memory | 10 minutes per event ID | `DEDUPE_TTL_MS`, `slack/dedupe.ts` |
 | Event IDs remembered at once | 10,000 (oldest dropped first) | `DEDUPE_MAX_IDS`, `slack/dedupe.ts` |
+| Decision-log channels per Receipt | 3 | `MAX_LOG_CHANNELS`, `slack/state.ts` |
 | HTTP port | 3000 unless `PORT` is set | `DEFAULT_PORT`, `slack/transport.ts` |

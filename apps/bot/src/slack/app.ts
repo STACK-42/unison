@@ -10,15 +10,18 @@ import {
   DECISION_EVENT,
   INTERVIEW_EVENT,
   RECEIPT_EVENT,
+  MAX_LOG_CHANNELS,
+  isLogChannelName,
   loadDecision,
   signersOf,
   loadInterview,
   metadata,
+  type ConstraintMeta,
   type DecisionMeta,
   type Pointer,
   type ReceiptMeta,
 } from "./state.ts";
-import { approvedCardBlocks, briefBlocks, decisionProposalBlocks, isComplete, proposalBlocks, receiptBlocks, sharedCardBlocks, type DecisionProposal, type ProposalValue } from "./views.ts";
+import { approvedCardBlocks, briefBlocks, decisionProposalBlocks, isComplete, logCopyBlocks, proposalBlocks, receiptBlocks, sharedCardBlocks, type DecisionProposal, type ProposalValue } from "./views.ts";
 import { RecentIds } from "./dedupe.ts";
 import { loadTransport, type Transport } from "./transport.ts";
 
@@ -325,6 +328,64 @@ app.action<BlockAction<ButtonAction>>("edit_constraint", async ({ ack, body, act
   });
 });
 
+// Decision log: every channel Unison is in whose name marks it as a log (see isLogChannelName).
+// Decisions made in private channels are never copied out: the log's members may not be in the room.
+async function logChannelsFor(client: WebClient, sourceChannel: string): Promise<string[]> {
+  const source = await client.conversations.info({ channel: sourceChannel });
+  if (source.channel?.is_private || source.channel?.is_im || source.channel?.is_mpim) return [];
+  const found: string[] = [];
+  let cursor: string | undefined;
+  do {
+    const res = await client.users.conversations({ types: "public_channel,private_channel", exclude_archived: true, limit: 200, cursor });
+    for (const c of res.channels ?? []) {
+      if (c.id && c.id !== sourceChannel && isLogChannelName(c.name)) found.push(c.id);
+    }
+    cursor = res.response_metadata?.next_cursor || undefined;
+  } while (cursor && found.length < MAX_LOG_CHANNELS);
+  return found.slice(0, MAX_LOG_CHANNELS);
+}
+
+async function postLogCopies(client: WebClient, p: Pointer, decision: DecisionMeta, shared: ConstraintMeta[], r: ReceiptMeta) {
+  const copies: Array<{ channel: string; ts: string }> = [];
+  try {
+    const channels = await logChannelsFor(client, p.channel);
+    if (!channels.length) return copies;
+    const link = await client.chat.getPermalink({ channel: p.channel, message_ts: p.briefTs }).catch(() => null);
+    for (const channel of channels) {
+      const res = await client.chat
+        .postMessage({ channel, text: `Decision Receipt: ${decision.question} → ${r.decision}`, blocks: logCopyBlocks(p, decision, shared, r, link?.permalink) })
+        .catch((e) => console.warn(`[slack] couldn't post to decision log ${channel}: ${errorCode(e)}`));
+      if (res?.ts) copies.push({ channel, ts: res.ts });
+    }
+  } catch (e) {
+    console.warn(`[slack] decision log skipped: ${errorCode(e)}`);
+  }
+  return copies;
+}
+
+async function updateLogCopies(client: WebClient, p: Pointer, decision: DecisionMeta, shared: ConstraintMeta[], r: ReceiptMeta) {
+  if (!r.log?.length) return;
+  const link = await client.chat.getPermalink({ channel: p.channel, message_ts: p.briefTs }).catch(() => null);
+  for (const copy of r.log) {
+    await client.chat
+      .update({ channel: copy.channel, ts: copy.ts, text: `Decision Receipt: ${decision.question} → ${r.decision}`, blocks: logCopyBlocks(p, decision, shared, r, link?.permalink) })
+      .catch((e) => console.warn(`[slack] couldn't update decision log ${copy.channel}: ${errorCode(e)}`));
+  }
+}
+
+// Invited to a log channel → say what Unison will do there, and how to stop it.
+app.event("member_joined_channel", async ({ event, client, context }) => {
+  if (event.user !== context.botUserId) return;
+  const info = await client.conversations.info({ channel: event.channel });
+  if (!isLogChannelName(info.channel?.name)) return;
+  await client.chat.postMessage({
+    channel: event.channel,
+    text:
+      "This channel is now a decision log. I'll post a copy of every Decision Receipt from public channels here, and keep it updated as people confirm. " +
+      "Search here to find past decisions. To stop, remove me from this channel.",
+  });
+});
+
 // 5. The decider approves (as proposed or edited) → one Receipt in the brief's thread, also shown in the channel.
 async function finalizeDecision(client: WebClient, userId: string, p: Pointer, rawText: string): Promise<string | null> {
   return serial(p.briefTs, async () => {
@@ -335,6 +396,8 @@ async function finalizeDecision(client: WebClient, userId: string, p: Pointer, r
     if (receipt) return "This decision is already approved.";
 
     const r: ReceiptMeta = { v: 1, decision: clip(rawText.trim(), MAX_DECISION_CHARS), signedIds: [] };
+    const log = await postLogCopies(client, p, decision, shared, r);
+    if (log.length) r.log = log;
     await client.chat.postMessage({
       channel: p.channel,
       thread_ts: p.briefTs,
@@ -422,6 +485,7 @@ app.action<BlockAction<ButtonAction>>("sign_off", async ({ ack, body, action, cl
       blocks: receiptBlocks(p, decision, shared, r),
       metadata: metadata(RECEIPT_EVENT, r),
     });
+    await updateLogCopies(client, p, decision, shared, r);
     if (signers.every((id) => r.signedIds.includes(id))) {
       await client.chat.postMessage({
         channel: p.channel,
