@@ -31,3 +31,12 @@ sidebar:
 | `npm run dev` | Docs dev server with live reload |
 | `npm run build` | Static build to `dist/`, including `/llms.txt` |
 | `npm run deploy` | Build and deploy to Cloudflare Pages project `unison-docs` |
+
+## CI/CD (GitHub Actions)
+
+| Workflow | When | What it does |
+| --- | --- | --- |
+| `.github/workflows/ci.yml` | Every push to `main` and every pull request | Bot `typecheck` and `npm test`, website build and function types, docs build |
+| `.github/workflows/deploy-web.yml` | Pushes to `main` that touch `apps/web`, or run by hand | Builds and deploys preunison.com. Skipped until the repo has secret `CLOUDFLARE_API_TOKEN` and variable `CLOUDFLARE_ACCOUNT_ID` |
+
+The docs site and the bot have no deploy workflow yet: the docs aren't hosted, and the bot has no server.

@@ -10,6 +10,8 @@ Monorepo. Each app has its own folder and its own `package.json`; there is no ro
 - `apps/docs/` is the engineering docs site (Starlight, Astro 7). Pages are Markdown in `src/content/docs/`; the build also emits `/llms.txt` for AI tools. Intended host: `docs.preunison.com` on Cloudflare Pages (not deployed yet).
 - `apps/bot/` is the Slack app, **working core loop**: brief drafting → parallel private interviews → constraint approval → synthesis → decider approval → receipt → sign-offs. Decision log: invite @Unison to `#decisions` (or a name with "decision" and "log") to copy public-channel Receipts there; remove it to stop. Missing: website integration (plan: `learn/02-30-day-launch-plan.md`).
 
+CI/CD lives in `.github/workflows/`: `ci.yml` runs on every push to `main` and every PR (bot typecheck + tests, web build + function types, docs build); `deploy-web.yml` deploys `apps/web` to preunison.com on pushes that touch it, and is skipped until the repo has secret `CLOUDFLARE_API_TOKEN` and variable `CLOUDFLARE_ACCOUNT_ID`. Keep CI green before pushing. The root `README.md` is what GitHub shows; it uses GitHub alerts (`> [!NOTE]` etc.).
+
 The website and the bot share a repo on purpose. The site hosts pages the Slack app depends on: the privacy policy and support URLs required by the Marketplace, and later "Add to Slack", the post-install landing page, and billing. Trust claims on the site (e.g. "stores nothing") must match what the bot actually does, so change them together.
 
 ## Website (`apps/web`)
