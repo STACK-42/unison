@@ -1,18 +1,32 @@
-# Unison
+<p align="center">
+  <img src=".github/assets/nine.svg" width="112" alt="Nine, the Unison octopus">
+</p>
 
-A Slack agent that gets a team to a decision without a meeting.
+<h1 align="center">Unison</h1>
+
+<p align="center">
+  A Slack agent that gets a team to a decision without a meeting.<br>
+  <a href="https://preunison.com">preunison.com</a> ·
+  <a href="https://preunison.com/demo">Live demo</a> ·
+  <a href="apps/docs/src/content/docs">Docs</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/STACK-42/unison/actions/workflows/ci.yml"><img src="https://github.com/STACK-42/unison/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+</p>
 
 Unison talks with each person privately, shares only the constraints they approve, and drafts a decision everyone can live with. A named person always makes the call, and everyone else confirms "I can live with this". Nothing is stored outside the customer's Slack.
 
-**Docs:** `apps/docs` ([docs.preunison.com](https://docs.preunison.com) once deployed). Start with the quickstart, and read *Rules for agents* before changing code.
+> [!NOTE]
+> Unison is pre-launch. The core loop works in a test workspace, but the bot isn't hosted anywhere yet and isn't on the Slack Marketplace.
 
 ## Repo
 
 | Path | What | Status |
 | --- | --- | --- |
-| `apps/bot` | The Slack app: engine, LLM chain, Slack handlers | Core loop works in a sandbox |
+| `apps/bot` | The Slack app: engine, LLM chain, Slack handlers | Core loop and decision log work; not hosted yet |
 | `apps/web` | [preunison.com](https://preunison.com), Astro on Cloudflare Pages | Live |
-| `apps/docs` | These docs, Starlight. Pages are Markdown in `src/content/docs/` | New |
+| `apps/docs` | Engineering docs, Starlight. Pages are Markdown in `src/content/docs/` | Not deployed yet |
 | `learn/` | Plain-language lessons for the team | Ongoing |
 | `context/` | Founding material. Read-only | |
 
@@ -27,7 +41,10 @@ npm test
 npm run dev
 ```
 
-Full setup, including creating the Slack app from `apps/bot/manifest.json`: `apps/docs/src/content/docs/start/quickstart.md`.
+Full setup, including creating the Slack app from `apps/bot/manifest.json`, is in the [quickstart](apps/docs/src/content/docs/start/quickstart.md). No Slack app yet? `npm run sim` plays a private interview in your terminal. Keys live in the repo-root `.env`, which git ignores; never commit it.
+
+> [!IMPORTANT]
+> `APP_ENV` defaults to `testing`, which only uses free Gemini and Groq and refuses Claude. Production uses only Anthropic, because free tiers may train on prompts and must never see real Slack data. Don't loosen this guard in `src/llm/config.ts`.
 
 ## Run the docs
 
@@ -38,6 +55,15 @@ npm run dev      # live preview
 npm run build    # static site in dist/, plus /llms.txt for AI tools
 ```
 
+## CI/CD
+
+Every push to `main` and every pull request runs [CI](.github/workflows/ci.yml): the bot's typecheck and tests, the website build with its function types, and the docs build.
+
+Changes under `apps/web` deploy to preunison.com through [deploy-web](.github/workflows/deploy-web.yml) once Cloudflare credentials are set: a repo secret `CLOUDFLARE_API_TOKEN` (Cloudflare Pages: Edit) and a repo variable `CLOUDFLARE_ACCOUNT_ID`. Until then the deploy job is skipped.
+
+> [!CAUTION]
+> `npm run deploy` in `apps/web` publishes straight to the live site, and the workflow does the same on every web change to `main`. Check with `npm run preview` first.
+
 ## Contact
 
-hello@preunison.com
+[hello@preunison.com](mailto:hello@preunison.com)
