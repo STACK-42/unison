@@ -32,12 +32,12 @@ The person clicks **Approve and share**, or **Edit first** to rewrite it. Only t
 
 ## 4. Synthesis
 
-When everyone has shared, Unison drafts three to five candidate decisions, scores each by how many constraints it satisfies, and sends the best one to the decider as a **Proposed decision**, with notes on any tradeoff. See [synthesis](/engine/synthesis/).
+When everyone has shared, Unison drafts three to five candidate decisions. A separate judge call checks each one against each constraint and must quote the words that meet it. Unison sends the best one to the decider as a **Proposed decision**, with notes on any tradeoff. See [synthesis](/engine/synthesis/).
 
 ## 5. Decider approval and Receipt
 
-The decider clicks **Approve**, or **Edit** to change the wording first. Unison posts the **Decision Receipt** in the brief's thread and in the channel: the question, the decision, who decided, and every approved constraint.
+The decider clicks **Approve**, or **Edit** to change the wording first. Unison posts the **Decision Receipt** in the brief's thread and in the channel: the question, the decision, who decided, and every approved constraint. If Unison is in a decision-log channel such as `#decisions`, it also posts a copy there (public channels only).
 
 ## 6. "I can live with this"
 
-Every participant except the decider confirms on the Receipt. It tracks who has confirmed and says **Final** once everyone has.
+Every participant except the decider confirms on the Receipt. It tracks who has confirmed and says **Final** once everyone has. Any decision-log copy updates too.
