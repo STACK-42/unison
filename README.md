@@ -8,7 +8,7 @@
   A Slack agent that gets a team to a decision without a meeting.<br>
   <a href="https://preunison.com">preunison.com</a> ·
   <a href="https://preunison.com/demo">Live demo</a> ·
-  <a href="apps/docs/src/content/docs">Docs</a>
+  <a href="https://docs.preunison.com">Docs</a> (team login)
 </p>
 
 <p align="center">
@@ -26,7 +26,7 @@ Unison talks with each person privately, shares only the constraints they approv
 | --- | --- | --- |
 | `apps/bot` | The Slack app: engine, LLM chain, Slack handlers | Core loop and decision log work; not hosted yet |
 | `apps/web` | [preunison.com](https://preunison.com), Astro on Cloudflare Pages | Live |
-| `apps/docs` | Engineering docs, Starlight. Pages are Markdown in `src/content/docs/` | Not deployed yet |
+| `apps/docs` | Internal engineering docs, Starlight. Pages are Markdown in `src/content/docs/` | Live at [docs.preunison.com](https://docs.preunison.com), team only |
 | `learn/` | Plain-language lessons for the team | Ongoing |
 | `context/` | Founding material. Read-only | |
 
@@ -53,7 +53,13 @@ cd apps/docs
 npm install
 npm run dev      # live preview
 npm run build    # static site in dist/, plus /llms.txt for AI tools
+npm run deploy   # publish to docs.preunison.com (needs `npx wrangler login`)
 ```
+
+The docs are internal. [docs.preunison.com](https://docs.preunison.com) sits behind Cloudflare Access, so only email addresses on the access policy can open it, `/llms.txt` included. Without a login, read the Markdown in [`apps/docs/src/content/docs`](apps/docs/src/content/docs).
+
+> [!WARNING]
+> Cloudflare Access protects hostnames, not the Pages project. Before you add a new domain to the `unison-docs` project, add it to the Access application, or that address will be public.
 
 ## CI/CD
 
