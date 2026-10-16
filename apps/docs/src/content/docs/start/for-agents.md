@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-This page is the contract for anyone changing the code, human or agent. `CLAUDE.md` at the repo root holds the same rules plus context about the team. The whole docs site is published as `/llms.txt` for tools that read docs.
+This page is the contract for anyone changing the code, human or agent. `CLAUDE.md` at the repo root holds the same rules plus context about the team. The whole docs site is published as `/llms.txt` for tools that read docs. The site sits behind a team login, so outside tools can reach it only with access; inside the repo, read the Markdown in `apps/docs/src/content/docs/`.
 
 ## Never break these
 
