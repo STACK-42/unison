@@ -27,9 +27,35 @@ const rounds = [
     constraint: "Sales needs monthly for small trials",
   },
 ];
+
+// Tells search engines who we are and what the product is.
+const schema = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://preunison.com/#org",
+      name: "Unison",
+      url: "https://preunison.com/",
+      logo: "https://preunison.com/favicon.svg",
+      email: "hello@preunison.com",
+    },
+    {
+      "@type": "SoftwareApplication",
+      name: "Unison",
+      url: "https://preunison.com/",
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Slack",
+      description:
+        "A Slack app that gets a team to a decision without a meeting. It talks to every stakeholder privately at the same time, then drafts one decision for a named person to approve.",
+      publisher: { "@id": "https://preunison.com/#org" },
+      offers: { "@type": "Offer", price: "12", priceCurrency: "USD", description: "Per active participant per month. First 3 decisions free." },
+    },
+  ],
+};
 ---
 
-<Base>
+<Base schema={schema}>
   <!-- Hero -->
   <section class="section on-dark hero">
     <div class="wrap hero-grid">
