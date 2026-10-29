@@ -6,7 +6,7 @@ import Prose from "../components/Prose.astro";
 ---
 
 <Base title="Privacy · Unison" description="How Unison handles your data, in plain words.">
-  <Prose eyebrow="Privacy" title="How Unison handles your data" updated="October 6, 2026">
+  <Prose eyebrow="Privacy" title="How Unison handles your data" updated="October 30, 2026">
     <div class="callout">
       <p>
         <strong>The short version:</strong> people tell Unison things they won't say in a meeting, so we
@@ -39,6 +39,21 @@ import Prose from "../components/Prose.astro";
       <li><strong>We'll name our AI provider.</strong> Unison uses a third-party AI model to run conversations. We'll say which one, here and in our Slack listing.</li>
       <li><strong>Unison never decides.</strong> A named person in your team always makes the final call.</li>
       <li><strong>Unison Private</strong> lets larger teams run Unison on their own cloud account with their own AI key, so the data never passes through us.</li>
+    </ul>
+
+    <h2>How long we keep things</h2>
+    <ul>
+      <li><strong>Waitlist emails:</strong> until you ask us to remove yours, or until we close the waitlist after launch, whichever comes first.</li>
+      <li><strong>Decisions and private rounds:</strong> these live in your Slack workspace, so your workspace's own retention settings decide how long they're kept. Deleting the messages in Slack deletes them for Unison too.</li>
+      <li><strong>Our server:</strong> the Slack app keeps the IDs of recent Slack events (never their content) in memory for 10 minutes so it doesn't answer the same message twice.</li>
+      <li><strong>The AI model:</strong> each reply sends the text of that conversation to our AI provider. Before launch we'll name the provider here and say how long it keeps that text.</li>
+    </ul>
+
+    <h2>Your rights</h2>
+    <ul>
+      <li>You can ask for a copy of what we hold about you, ask us to correct it, or ask us to delete it. Email <a href="mailto:hello@preunison.com">hello@preunison.com</a> and we'll reply within 30 days.</li>
+      <li>For anything stored in your Slack workspace, your workspace admins control it and can export or delete it.</li>
+      <li>Our providers (Cloudflare today, and an AI provider once the app launches) may process data in the United States and other countries.</li>
     </ul>
 
     <h2>Contact</h2>
