@@ -6,10 +6,16 @@ import Footer from "../components/Footer.astro";
 interface Props {
   title?: string;
   description?: string;
+  // Keep the page out of search results (e.g. 404).
+  noindex?: boolean;
+  // schema.org JSON-LD for search engines.
+  schema?: Record<string, unknown>;
 }
 const {
-  title = "Unison · Decisions, without the meeting",
+  title = "Unison · Team decisions in Slack, without the meeting",
   description = "Tag @Unison in Slack. It talks to everyone privately, at the same time, and hands your team one signed decision. No meeting.",
+  noindex = false,
+  schema,
 } = Astro.props;
 // build.format "file" makes pathnames end in .html; canonical URLs should be the clean ones.
 const canonical = new URL(Astro.url.pathname.replace(/(index)?\.html$/, ""), Astro.site);
@@ -24,6 +30,7 @@ const ogImage = new URL("/og.png", Astro.site);
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta name="theme-color" content="#12142E" />
     <meta property="og:type" content="website" />
@@ -43,6 +50,7 @@ const ogImage = new URL("/og.png", Astro.site);
       href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
+    {schema && <script type="application/ld+json" set:html={JSON.stringify(schema)} />}
     <script is:inline>document.documentElement.classList.add("js");</script>
   </head>
   <body>
