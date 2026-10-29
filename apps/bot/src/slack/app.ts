@@ -22,7 +22,7 @@ import {
   type ReceiptMeta,
 } from "./state.ts";
 import { approvedCardBlocks, briefBlocks, decisionProposalBlocks, isComplete, logCopyBlocks, proposalBlocks, receiptBlocks, sharedCardBlocks, type DecisionProposal, type ProposalValue } from "./views.ts";
-import { RecentIds } from "./dedupe.ts";
+import { skipRepeatedEvents } from "./dedupe.ts";
 import { loadTransport, type Transport } from "./transport.ts";
 
 const MAX_PARTICIPANTS = 8;
@@ -62,15 +62,7 @@ const app = new App({
 
 // Slack redelivers an event if it missed our "got it". Skip repeats so nobody gets the same reply twice.
 // Bolt has already acknowledged events by the time global middleware runs, so skipping is safe.
-const recentEvents = new RecentIds();
-app.use(async ({ body, next }) => {
-  const eventId = (body as { event_id?: unknown }).event_id;
-  if (typeof eventId === "string" && !recentEvents.firstTime(eventId)) {
-    console.info(`[slack] skipped duplicate event ${eventId}`);
-    return;
-  }
-  await next();
-});
+app.use(skipRepeatedEvents());
 
 const errorCode = (e: unknown) =>
   (e as { data?: { error?: string } }).data?.error ?? (e instanceof Error ? e.message : String(e));

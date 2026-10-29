@@ -39,3 +39,15 @@ export class RecentIds {
     return this.seen.size;
   }
 }
+
+/** Bolt global middleware: drops an event whose event_id was already seen. */
+export function skipRepeatedEvents(recent = new RecentIds(), log: (id: string) => void = (id) => console.info(`[slack] skipped duplicate event ${id}`)) {
+  return async ({ body, next }: { body: unknown; next: () => Promise<void> }) => {
+    const eventId = (body as { event_id?: unknown }).event_id;
+    if (typeof eventId === "string" && !recent.firstTime(eventId)) {
+      log(eventId);
+      return;
+    }
+    await next();
+  };
+}
