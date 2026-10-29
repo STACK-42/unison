@@ -19,6 +19,8 @@ const { value } = await llm.object(zodSchema, { system, messages, maxTokens }); 
 
 Providers are tried in order. On an HTTP error, timeout or invalid output, the next one runs and a warning is logged. If all fail, the error lists every failure.
 
+Warnings and errors never quote a rejected reply. A reply can repeat what someone said in their private round, so the log says only what failed: "not valid JSON", or which schema field was wrong.
+
 | Provider | Default model | Key |
 | --- | --- | --- |
 | `gemini` | `gemini-3.5-flash-lite` | `GEMINI_API_KEY` |
