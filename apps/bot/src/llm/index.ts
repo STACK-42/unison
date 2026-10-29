@@ -9,16 +9,20 @@ export type { ChatMessage, Completion, CompletionRequest, Provider, ProviderName
 export { loadLlmConfig } from "./config.ts";
 
 type Warn = (message: string) => void;
+type OnUsage = (completion: Completion) => void;
 
 /** Tries each provider in order; a failure (HTTP error, timeout, invalid output) falls through to the next. */
 export class LLM {
   readonly providers: readonly Provider[];
   private readonly warn: Warn;
+  private readonly onUsage: OnUsage;
 
-  constructor(providers: Provider[], warn: Warn = (m) => console.warn(m)) {
+  /** `onUsage` sees every reply a provider returns, including ones rejected by the schema: those cost money too. */
+  constructor(providers: Provider[], warn: Warn = (m) => console.warn(m), onUsage: OnUsage = () => {}) {
     if (providers.length === 0) throw new Error("LLM needs at least one provider.");
     this.providers = providers;
     this.warn = warn;
+    this.onUsage = onUsage;
   }
 
   text(req: CompletionRequest): Promise<Completion> {
@@ -39,6 +43,7 @@ export class LLM {
       let reason: string;
       try {
         const completion = await provider.complete(req);
+        this.onUsage(completion);
         try {
           return accept(completion);
         } catch (err) {
@@ -78,9 +83,9 @@ function build(p: ProviderConfig): Provider {
   }
 }
 
-export function createLLM(config: LlmConfig = loadLlmConfig(), warn?: Warn): LLM {
+export function createLLM(config: LlmConfig = loadLlmConfig(), warn?: Warn, onUsage?: OnUsage): LLM {
   if (config.skipped.length) {
     (warn ?? console.warn)(`[llm] skipping ${config.skipped.join(", ")}: no API key set.`);
   }
-  return new LLM(config.chain.map(build), warn);
+  return new LLM(config.chain.map(build), warn, onUsage);
 }

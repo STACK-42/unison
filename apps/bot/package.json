@@ -12,7 +12,8 @@
     "test": "node --test \"src/**/*.test.ts\"",
     "llm:try": "node --env-file-if-exists=../../.env src/cli/try-llm.ts",
     "icon": "\"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --window-size=1024,1024 --virtual-time-budget=3000 --screenshot=\"$PWD/assets/icon.png\" \"file://$PWD/assets/icon.html\"",
-    "sim": "node --env-file-if-exists=../../.env src/cli/simulate.ts"
+    "sim": "node --env-file-if-exists=../../.env src/cli/simulate.ts",
+    "cost": "node src/cli/cost.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.131.0",

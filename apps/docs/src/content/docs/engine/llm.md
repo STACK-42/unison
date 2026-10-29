@@ -38,3 +38,15 @@ Override a model with `<PROVIDER>_MODEL`, and the order with `LLM_PROVIDERS=groq
 - **production** allows only `anthropic`, and requires its key. Free tiers may train on prompts, so they must never see real customer Slack data.
 
 The guard lives in `src/llm/config.ts` and is covered by tests. Treat it as a security boundary.
+
+## Cost per decision
+
+Every reply a provider returns is billed to the step that asked for it, including replies the schema rejected. The Slack app wraps each step (`brief`, `interview`, `synthesis`) in `trackUsage()` from `src/llm/usage.ts`, which logs one line when the step ends:
+
+```
+[usage] {"decision":"C0123/1730000000.0001","step":"interview","calls":1,"inputTokens":2140,"outputTokens":180,"costUsd":0.00608,"models":["anthropic/claude-sonnet-5-5"]}
+```
+
+The decision is `<channel>/<brief ts>`. The line holds IDs and numbers only, never message text. Add up a log with `npm run cost < bot.log`.
+
+Prices live in `PRICES` in `usage.ts` (Anthropic list prices, USD per million tokens). Free-tier providers count as $0, so testing runs show token counts but no cost. Update `PRICES` when Anthropic's prices change.

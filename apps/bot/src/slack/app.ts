@@ -3,8 +3,9 @@
 import { App, LogLevel, type BlockAction, type ButtonAction } from "@slack/bolt";
 import type { WebClient } from "@slack/web-api";
 import { createLLM, loadLlmConfig } from "../llm/index.ts";
+import { recordUsage, trackUsage } from "../llm/usage.ts";
 import { clip, draftBrief, MAX_CONSTRAINT_CHARS, MAX_QUESTION_CHARS, nextInterviewStep, openingMessage, synthesize, MAX_DECISION_CHARS } from "../engine/index.ts";
-import type { Brief } from "../engine/index.ts";
+import type { Brief, InterviewInput } from "../engine/index.ts";
 import {
   CONSTRAINT_EVENT,
   DECISION_EVENT,
@@ -46,7 +47,9 @@ try {
 }
 
 const llmConfig = loadLlmConfig();
-const llm = createLLM(llmConfig);
+const llm = createLLM(llmConfig, undefined, recordUsage);
+// Usage lines are keyed by decision: "<channel>/<brief ts>".
+const decisionKey = (p: Pointer) => `${p.channel}/${p.briefTs}`;
 const app = new App({
   token: required("SLACK_BOT_TOKEN"),
   ...(transport.mode === "socket"
@@ -135,7 +138,7 @@ function shareConstraint(client: WebClient, userId: string, p: Pointer, rawText:
         const withNames = await Promise.all(
           after.map(async (s) => ({ personId: s.userId, name: await nameOf(client, s.userId), text: s.text })),
         );
-        const candidates = await synthesize(llm, brief, withNames);
+        const candidates = await trackUsage("synthesis", decisionKey(p), () => synthesize(llm, brief, withNames));
         const top = candidates[0];
         if (top) {
           const proposal: DecisionProposal = { channel: p.channel, briefTs: p.briefTs, text: top.decision, notes: top.notes };
@@ -171,26 +174,30 @@ app.event("app_mention", async ({ event, client, context }) => {
     return;
   }
 
-  let draft = { question: clip(request, MAX_QUESTION_CHARS), options: [] as string[] };
-  try {
-    draft = await draftBrief(llm, request);
-  } catch (e) {
-    console.warn("[brief] drafting failed, using the request as the question:", errorCode(e));
-  }
-  const decision: DecisionMeta = {
-    v: 1,
-    question: draft.question,
-    options: draft.options,
-    deciderId: event.user,
-    initiatorId: event.user,
-    participantIds,
-    started: false,
-  };
-  await client.chat.postMessage({
-    channel: event.channel,
-    text: `Decision brief: ${decision.question}`,
-    blocks: briefBlocks(decision, []),
-    metadata: metadata(DECISION_EVENT, decision),
+  const userId = event.user;
+  await trackUsage("brief", undefined, async (scope) => {
+    let draft = { question: clip(request, MAX_QUESTION_CHARS), options: [] as string[] };
+    try {
+      draft = await draftBrief(llm, request);
+    } catch (e) {
+      console.warn("[brief] drafting failed, using the request as the question:", errorCode(e));
+    }
+    const decision: DecisionMeta = {
+      v: 1,
+      question: draft.question,
+      options: draft.options,
+      deciderId: userId,
+      initiatorId: userId,
+      participantIds,
+      started: false,
+    };
+    const posted = await client.chat.postMessage({
+      channel: event.channel,
+      text: `Decision brief: ${decision.question}`,
+      blocks: briefBlocks(decision, []),
+      metadata: metadata(DECISION_EVENT, decision),
+    });
+    if (posted.ts) scope.decision = decisionKey({ channel: event.channel, briefTs: posted.ts });
   });
 });
 
@@ -272,7 +279,7 @@ app.message(async ({ message, client, context }) => {
     }
 
     await client.assistant.threads.setStatus({ channel_id: message.channel, thread_ts: threadTs, status: "is thinking…" }).catch(() => {});
-    const step = await nextInterviewStep(llm, {
+    const input: InterviewInput = {
       brief: await toBrief(client, decision),
       personId: message.user,
       name: await nameOf(client, message.user),
@@ -280,7 +287,8 @@ app.message(async ({ message, client, context }) => {
       shared: await Promise.all(
         shared.map(async (s) => ({ personId: s.userId, name: await nameOf(client, s.userId), text: s.text })),
       ),
-    });
+    };
+    const step = await trackUsage("interview", decisionKey(interview.pointer), () => nextInterviewStep(llm, input));
     if (step.kind === "ask") {
       await reply(step.text);
     } else {

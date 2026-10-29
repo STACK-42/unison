@@ -13,6 +13,7 @@ sidebar:
 | `npm test` | Unit tests with `node:test`, no network |
 | `npm run typecheck` | `tsc` |
 | `npm run sim` | Play a private interview in the terminal. Add `-- --script maya` or `ahmed`, and `--shared` |
+| `npm run cost` | Cost per decision from the bot's `[usage]` log lines: `npm run cost < bot.log` |
 | `npm run llm:try` | One live prompt and one extraction through the provider chain |
 | `npm run icon` | Re-render `assets/icon.png` from `assets/icon.html` (headless Chrome) |
 
