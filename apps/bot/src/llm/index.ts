@@ -36,17 +36,34 @@ export class LLM {
   private async run<T>(req: CompletionRequest, accept: (c: Completion) => T): Promise<T> {
     const failures: string[] = [];
     for (const [i, provider] of this.providers.entries()) {
+      let reason: string;
       try {
-        return accept(await provider.complete(req));
+        const completion = await provider.complete(req);
+        try {
+          return accept(completion);
+        } catch (err) {
+          reason = rejectedOutput(err);
+        }
       } catch (err) {
-        const reason = err instanceof Error ? err.message : String(err);
-        failures.push(`${provider.name}: ${reason}`);
-        const next = this.providers[i + 1];
-        if (next) this.warn(`[llm] ${provider.name} failed (${reason.slice(0, 160)}); falling back to ${next.name}.`);
+        reason = err instanceof Error ? err.message : String(err);
       }
+      failures.push(`${provider.name}: ${reason}`);
+      const next = this.providers[i + 1];
+      if (next) this.warn(`[llm] ${provider.name} failed (${reason.slice(0, 160)}); falling back to ${next.name}.`);
     }
     throw new Error(`All LLM providers failed:\n  ${failures.join("\n  ")}`);
   }
+}
+
+/**
+ * Why a reply was rejected, without quoting it. The reply can repeat what someone said in their
+ * private round, and JSON.parse and Zod errors include pieces of it, so it must stay out of logs.
+ */
+function rejectedOutput(err: unknown): string {
+  if (err instanceof z.ZodError) {
+    return `output failed the schema at ${err.issues.map((i) => `${i.path.join(".") || "(root)"} (${i.code})`).join(", ")}`;
+  }
+  return "output was not valid JSON";
 }
 
 function build(p: ProviderConfig): Provider {

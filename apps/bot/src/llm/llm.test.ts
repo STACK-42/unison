@@ -69,6 +69,21 @@ describe("fallback", () => {
     assert.deepEqual(value, { constraint: "fake", owner: "fake" });
   });
 
+  it("never puts a rejected reply's text in warnings or errors", async () => {
+    const secret = "I'll quit if we pick Option B";
+    const warnings: string[] = [];
+    const schema = z.object({ constraint: z.string() });
+    const llm = new LLM(
+      [fakeProvider(() => secret), fakeProvider(() => JSON.stringify({ constraint: 7, note: secret })), fakeProvider(() => secret)],
+      (m) => warnings.push(m),
+    );
+    const err = await llm.object(schema, req).catch((e: Error) => e);
+    assert.ok(err instanceof Error);
+    for (const text of [...warnings, err.message]) assert.ok(!text.includes("quit"), text);
+    assert.match(warnings[0], /not valid JSON/);
+    assert.match(warnings[1], /schema at constraint \(invalid_type\)/);
+  });
+
   it("reports every failure when all providers fail", async () => {
     const llm = new LLM([failing("gemini", "down"), failing("groq", "also down")], () => {});
     await assert.rejects(llm.text(req), /gemini: down[\s\S]*groq: also down/);
