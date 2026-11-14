@@ -68,4 +68,4 @@ By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## License
 
-By contributing, you agree that your contribution is released under the project's license. See the `LICENSE` file once it is added.
+By contributing, you agree that your contribution is released under the project's license. See [LICENSE.md](LICENSE.md): the Functional Source License (FSL-1.1-ALv2).
