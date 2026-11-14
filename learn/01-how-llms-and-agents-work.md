@@ -173,7 +173,7 @@ Four standard strategies, from simplest to fanciest:
 | **Structured state** | Keep facts as data (JSON), not prose | ✅ The decision state: approved constraints, options, sign-offs |
 | **Retrieval (RAG)** | Search a store, put only relevant bits in the prompt | Later: "how did we decide similar things before?" over the decision log |
 
-Structured state is the big one for us. It's also what lets us **store state inside Slack** (message metadata, canvases) and keep our servers stateless, per the architecture in `context/message.txt`.
+Structured state is the big one for us. It's also what lets us **store state inside Slack** (message metadata, canvases) and keep our servers stateless, per the architecture in Awab's research (kept locally, not in the repo).
 
 ---
 

@@ -28,7 +28,6 @@ Unison talks with each person privately, shares only the constraints they approv
 | `apps/web` | [preunison.com](https://preunison.com), Astro on Cloudflare Pages | Live |
 | `apps/docs` | Internal engineering docs, Starlight. Pages are Markdown in `src/content/docs/` | Live at [docs.preunison.com](https://docs.preunison.com), team only |
 | `learn/` | Plain-language lessons for the team | Ongoing |
-| `context/` | Founding material. Read-only | |
 
 ## Run the bot
 

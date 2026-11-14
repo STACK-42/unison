@@ -144,7 +144,7 @@ Open questions for the first technical spike:
 
 ## `context/`
 
-Founding material. Read it for background and do not modify it.
+Founding material. It is **private and local only**: git ignores it and it was stripped from the repo history before the repo goes public, so it exists only on the founders' machines (a fresh clone has no `context/`). If it is present, read it for background and do not modify it. Never commit it, and don't copy its contents (pricing, pitch numbers, the founders' chat) into public files unless A says so.
 - `conversation.txt` is the founders' first chat with the original pitch.
 - `message.txt` is Awab's Slack-platform research and the architecture recommendation above.
 - `Unison Pitch Deck.pdf` is the pre-seed deck: pricing $12/active participant/month, first 3 decisions free, 90-day goal of 50 workspaces, 200 decisions, 20% paid conversion.
