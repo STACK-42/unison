@@ -45,6 +45,17 @@ Full setup, including creating the Slack app from `apps/bot/manifest.json`, is i
 > [!IMPORTANT]
 > `APP_ENV` defaults to `testing`, which only uses free Gemini and Groq and refuses Claude. Production uses only Anthropic, because free tiers may train on prompts and must never see real Slack data. Don't loosen this guard in `src/llm/config.ts`.
 
+## Run the bot as a container
+
+The bot also ships as one Docker image, in HTTP mode. CI publishes it from `main` to `ghcr.io/stack-42/unison-bot`, and the same image can run in a customer's own cloud.
+
+```bash
+docker run --env-file .env -p 3000:3000 ghcr.io/stack-42/unison-bot:latest
+curl localhost:3000/healthz   # ok
+```
+
+Pulling needs `docker login ghcr.io` while the repo is private, or build it yourself with `docker build -t unison-bot apps/bot`. Environment, the Slack manifest switch to HTTP, and hosting notes are in [Run the container](apps/docs/src/content/docs/start/container.md).
+
 ## Run the docs
 
 ```bash
@@ -62,7 +73,7 @@ The docs are internal. [docs.preunison.com](https://docs.preunison.com) sits beh
 
 ## CI/CD
 
-Every push to `main` and every pull request runs [CI](.github/workflows/ci.yml): the bot's typecheck and tests, the website build with its function types, and the docs build.
+Every push to `main` and every pull request runs [CI](.github/workflows/ci.yml): the bot's typecheck and tests, the website build with its function types, and the docs build. [Bot image](.github/workflows/bot-image.yml) builds the bot's container on PRs that touch `apps/bot` and publishes it to the GitHub container registry from `main`.
 
 Changes under `apps/web` deploy to preunison.com through [deploy-web](.github/workflows/deploy-web.yml) once Cloudflare credentials are set: a repo secret `CLOUDFLARE_API_TOKEN` (Cloudflare Pages: Edit) and a repo variable `CLOUDFLARE_ACCOUNT_ID`. Until then the deploy job is skipped.
 
