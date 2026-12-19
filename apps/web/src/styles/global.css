@@ -23,6 +23,7 @@
   --radius: 20px;
   --max: 1200px;
   --gutter: 32px;
+  --header-h: 68px; /* sticky header height, set in Header.astro */
 }
 
 *,
