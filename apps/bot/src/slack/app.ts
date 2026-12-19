@@ -3,15 +3,15 @@
 import { App, LogLevel, type BlockAction, type ButtonAction } from "@slack/bolt";
 import type { WebClient } from "@slack/web-api";
 import { createLLM, loadLlmConfig } from "../llm/index.ts";
-import { clip, draftBrief, MAX_CONSTRAINT_CHARS, MAX_QUESTION_CHARS, nextInterviewStep, openingMessage, synthesize, MAX_DECISION_CHARS } from "../engine/index.ts";
-import type { Brief } from "../engine/index.ts";
+import { NOT_IN_DECISION, serial, shareConstraint, toBrief, type Ctx } from "./flow.ts";
+import { clip, draftBrief, MAX_CONSTRAINT_CHARS, MAX_QUESTION_CHARS, nextInterviewStep, openingMessage, MAX_DECISION_CHARS } from "../engine/index.ts";
 import {
-  CONSTRAINT_EVENT,
   DECISION_EVENT,
   INTERVIEW_EVENT,
   RECEIPT_EVENT,
   MAX_LOG_CHANNELS,
   isLogChannelName,
+  isParticipant,
   loadDecision,
   signersOf,
   loadInterview,
@@ -21,7 +21,7 @@ import {
   type Pointer,
   type ReceiptMeta,
 } from "./state.ts";
-import { approvedCardBlocks, briefBlocks, decisionProposalBlocks, isComplete, logCopyBlocks, proposalBlocks, receiptBlocks, sharedCardBlocks, type DecisionProposal, type ProposalValue } from "./views.ts";
+import { approvedCardBlocks, briefBlocks, logCopyBlocks, proposalBlocks, receiptBlocks, sharedCardBlocks, type DecisionProposal, type ProposalValue } from "./views.ts";
 import { RecentIds } from "./dedupe.ts";
 import { loadTransport, type Transport } from "./transport.ts";
 
@@ -86,75 +86,7 @@ async function nameOf(client: WebClient, userId: string): Promise<string> {
   return name;
 }
 
-async function toBrief(client: WebClient, d: DecisionMeta): Promise<Brief> {
-  return { question: d.question, options: d.options, deciderName: await nameOf(client, d.deciderId) };
-}
-
-// Approvals for one decision run one at a time, so a double click can't log the same constraint twice.
-const queues = new Map<string, Promise<unknown>>();
-function serial<T>(key: string, fn: () => Promise<T>): Promise<T> {
-  const next = (queues.get(key) ?? Promise.resolve()).then(fn, fn);
-  queues.set(key, next.catch(() => {}));
-  return next;
-}
-
-function shareConstraint(client: WebClient, userId: string, p: Pointer, rawText: string) {
-  return serial(p.briefTs, async () => {
-    const text = clip(rawText.trim(), MAX_CONSTRAINT_CHARS);
-    const loaded = await loadDecision(client, p);
-    if (!loaded) throw new Error("decision not found");
-    const { decision, shared } = loaded;
-    if (shared.some((s) => s.userId === userId && s.text === text)) return;
-    const wasComplete = isComplete(decision, shared);
-
-    const res = await client.chat.postMessage({
-      channel: p.channel,
-      thread_ts: p.briefTs,
-      text: `<@${userId}> shared a constraint: ${text}`,
-      metadata: metadata(CONSTRAINT_EVENT, { v: 1, userId, text }),
-    });
-    if (res.response_metadata?.warnings?.length) console.warn("[slack] metadata warnings:", res.response_metadata.warnings);
-
-    const after = [...shared.filter((s) => s.userId !== userId), { v: 1 as const, userId, text }];
-    await client.chat.update({
-      channel: p.channel,
-      ts: p.briefTs,
-      text: `Decision brief: ${decision.question}`,
-      blocks: briefBlocks(decision, after),
-      metadata: metadata(DECISION_EVENT, decision),
-    });
-    if (!wasComplete && isComplete(decision, after)) {
-      await client.chat.postMessage({
-        channel: p.channel,
-        thread_ts: p.briefTs,
-        text: `All ${decision.participantIds.length} people have shared their constraints. Drafting a decision…`,
-      });
-      // Synthesize a decision from the constraints
-      try {
-        const brief = await toBrief(client, decision);
-        const withNames = await Promise.all(
-          after.map(async (s) => ({ personId: s.userId, name: await nameOf(client, s.userId), text: s.text })),
-        );
-        const candidates = await synthesize(llm, brief, withNames);
-        const top = candidates[0];
-        if (top) {
-          const proposal: DecisionProposal = { channel: p.channel, briefTs: p.briefTs, text: top.decision, notes: top.notes };
-          const dmRes = await client.conversations.open({ users: decision.deciderId });
-          if (dmRes.channel?.id) {
-            await client.chat.postMessage({
-              channel: dmRes.channel.id,
-              text: `Here's a proposed decision for "${decision.question}"`,
-              blocks: decisionProposalBlocks(proposal),
-            });
-          }
-        }
-      } catch (e) {
-        console.error("[synthesis]", e);
-        await client.chat.postMessage({ channel: p.channel, thread_ts: p.briefTs, text: "I couldn't draft a decision just now. Please review the constraints and decide together." });
-      }
-    }
-  });
-}
+const ctxFor = (client: WebClient): Ctx => ({ client, llm, nameOf: (id) => nameOf(client, id) });
 
 // 1. @Unison <request> @people → draft brief with a Start button.
 app.event("app_mention", async ({ event, client, context }) => {
@@ -218,7 +150,7 @@ app.action<BlockAction<ButtonAction>>("start_chats", async ({ ack, body, client 
     metadata: metadata(DECISION_EVENT, decision),
   });
 
-  const brief = await toBrief(client, decision);
+  const brief = await toBrief(ctxFor(client), decision);
   const results = await Promise.allSettled(
     decision.participantIds.map(async (userId) => {
       const dm = (await client.conversations.open({ users: userId })).channel?.id;
@@ -265,6 +197,10 @@ app.message(async ({ message, client, context }) => {
       return;
     }
     const { decision, shared } = loaded;
+    if (!isParticipant(decision, message.user)) {
+      await reply(NOT_IN_DECISION);
+      return;
+    }
     const mine = shared.find((s) => s.userId === message.user);
     if (mine) {
       await reply(`You've already shared: "${mine.text}". If something changed, tell <@${decision.deciderId}>.`);
@@ -273,7 +209,7 @@ app.message(async ({ message, client, context }) => {
 
     await client.assistant.threads.setStatus({ channel_id: message.channel, thread_ts: threadTs, status: "is thinking…" }).catch(() => {});
     const step = await nextInterviewStep(llm, {
-      brief: await toBrief(client, decision),
+      brief: await toBrief(ctxFor(client), decision),
       personId: message.user,
       name: await nameOf(client, message.user),
       transcript: [...interview.transcript, { from: "participant", text: message.text }],
@@ -297,7 +233,10 @@ app.message(async ({ message, client, context }) => {
 app.action<BlockAction<ButtonAction>>("approve_constraint", async ({ ack, body, action, client }) => {
   await ack();
   const v = JSON.parse(action.value ?? "{}") as ProposalValue;
-  await shareConstraint(client, body.user.id, v, v.text);
+  if (!(await shareConstraint(ctxFor(client), body.user.id, v, v.text))) {
+    if (body.channel?.id) await client.chat.postMessage({ channel: body.channel.id, text: NOT_IN_DECISION });
+    return;
+  }
   if (body.channel?.id && body.message?.ts) {
     await client.chat.update({ channel: body.channel.id, ts: body.message.ts, text: `Shared with your approval: ${v.text}`, blocks: sharedCardBlocks(v.text) });
   }
@@ -504,7 +443,10 @@ app.view("edit_constraint_modal", async ({ ack, view, body, client }) => {
   }
   await ack();
   const m = JSON.parse(view.private_metadata) as { pointer: Pointer; dm?: string; card?: string };
-  await shareConstraint(client, body.user.id, m.pointer, text);
+  if (!(await shareConstraint(ctxFor(client), body.user.id, m.pointer, text))) {
+    if (m.dm) await client.chat.postMessage({ channel: m.dm, text: NOT_IN_DECISION });
+    return;
+  }
   if (m.dm && m.card) {
     await client.chat.update({ channel: m.dm, ts: m.card, text: `Shared with your approval: ${text}`, blocks: sharedCardBlocks(text) });
   }
