@@ -14,7 +14,7 @@ Monorepo. Each app has its own folder and its own `package.json`; there is no ro
 
 CI/CD lives in `.github/workflows/`: `ci.yml` runs on every push to `main` and every PR (bot typecheck + tests, web build + function types, docs build); `bot-image.yml` builds `apps/bot/Dockerfile` on PRs (with a smoke test that it boots in HTTP mode) and pushes `ghcr.io/stack-42/unison-bot:latest` and `:<sha>` from `main`; `deploy-web.yml` deploys `apps/web` to preunison.com on pushes that touch it, and is skipped until the repo has secret `CLOUDFLARE_API_TOKEN` and variable `CLOUDFLARE_ACCOUNT_ID`. Keep CI green before pushing.
 
-**Always push, without asking.** When a piece of work is committed, run the full cycle straight away: push the branch, open a pull request, wait for CI, merge it with a merge commit, switch back to an up-to-date `main`, then deploy or watch the deploy workflow. Don't wait to be told "push".
+**Always push, without asking.** The repo is public: commit straight to `main` and push right after each commit, with no feature branches or pull requests unless A asks for one. Then watch CI and the deploy workflow, and fix anything that goes red.
 
 The root `README.md` is what GitHub shows; it uses GitHub alerts (`> [!NOTE]` etc.).
 
