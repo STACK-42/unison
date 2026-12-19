@@ -1,7 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import Octo from "../components/Octo.astro";
-import WaitlistForm from "../components/WaitlistForm.astro";
+import SelfHost from "../components/SelfHost.astro";
 
 // Example round shown in the demo. Acme Co. is fictional (same example as the pitch deck).
 const rounds = [
@@ -34,7 +34,7 @@ const rounds = [
   <section class="section on-dark hero">
     <div class="wrap hero-grid">
       <div class="stack" style="--gap:28px">
-        <div class="eyebrow">A Slack app · Private beta soon</div>
+        <div class="eyebrow">A Slack app · Free to self-host</div>
         <h1 class="h1">Decisions, without the meeting.</h1>
         <p class="lede">
           Need the team to agree? Tag <strong class="tag">@Unison</strong> in Slack. It asks everyone,
@@ -42,7 +42,7 @@ const rounds = [
           60-minute call. No 47-reply thread.
         </p>
         <div class="actions">
-          <a class="btn btn-coral" href="#waitlist">Join the waitlist</a>
+          <a class="btn btn-coral" href="#setup">Set it up in your Slack</a>
           <a class="btn btn-ghost" href="/demo">Try the live demo</a>
         </div>
       </div>
@@ -251,12 +251,12 @@ const rounds = [
         <div class="trust-cell reveal">
           <div class="record">Lives in your Slack</div>
           <p class="h3">Decisions stay in your workspace</p>
-          <p class="body">Unison is built to keep Receipts in your Slack, not on our servers. We don't train AI on your Slack data.</p>
+          <p class="body">Working state and Decision Receipts live in your Slack messages. Unison has no database.</p>
         </div>
         <div class="trust-cell reveal">
-          <div class="record">Your cloud, if you want</div>
-          <p class="h3">Unison Private</p>
-          <p class="body">For larger teams: run Unison on your own cloud account with your own AI key.</p>
+          <div class="record">Runs on your server</div>
+          <p class="h3">Your server, your AI key</p>
+          <p class="body">You host Unison yourself. Conversations go from your Slack to your server and your AI provider, never through us.</p>
         </div>
       </div>
       <p class="body more reveal">The details are in our <a href="/privacy">privacy page</a>, in plain words.</p>
@@ -296,23 +296,26 @@ const rounds = [
     </div>
   </section>
 
-  <!-- Pricing -->
-  <section class="section" id="pricing">
+  <!-- Free to self-host -->
+  <section class="section" id="free">
+    <span id="pricing" aria-hidden="true"></span>
     <div class="wrap">
       <div class="section-head reveal">
-        <div class="eyebrow">Pricing</div>
-        <h2 class="h2">Pays for itself with one decision</h2>
+        <div class="eyebrow">Free to self-host</div>
+        <h2 class="h2">Free for your team. Not for resale.</h2>
       </div>
       <div class="pricing grid" style="--min:320px">
         <div class="card price reveal">
-          <div class="record" style="color:var(--mist)">Per active participant</div>
-          <div class="amount"><span>$12</span><small>/ month</small></div>
+          <div class="record" style="color:var(--mist)">Source available · FSL-1.1-ALv2</div>
+          <div class="amount"><span>Free</span></div>
           <ul class="ticks">
-            <li>Your first 3 decisions are free</li>
-            <li>Pay only for people who joined a decision that month</li>
-            <li>40 people = $480 a month</li>
+            <li>Use it with your own teams, at work too</li>
+            <li>Read the code and change it</li>
+            <li>You pay only your own hosting and AI bills</li>
+            <li>Don't sell it, or run it as a paid service for other people</li>
           </ul>
-          <a class="btn btn-coral" href="#waitlist">Join the waitlist</a>
+          <p class="record" style="text-transform:none;letter-spacing:0;color:var(--mist)">Each version also becomes Apache 2.0 two years after its release.</p>
+          <a class="btn btn-coral" href="#setup">Set it up</a>
         </div>
         <div class="card card-paper stack reveal">
           <div class="record">What one stuck decision costs</div>
@@ -329,17 +332,7 @@ const rounds = [
     </div>
   </section>
 
-  <!-- Waitlist -->
-  <section class="section on-dark" id="waitlist">
-    <div class="wrap">
-      <div class="section-head">
-        <div class="eyebrow">Early access</div>
-        <h2 class="h2">Every team has a decision stuck right now.</h2>
-        <p class="lede">We close it by tomorrow. Join the waitlist and we'll bring Unison to your Slack first.</p>
-      </div>
-      <WaitlistForm />
-    </div>
-  </section>
+  <SelfHost />
 </Base>
 
 <style>
@@ -418,7 +411,7 @@ const rounds = [
   .trust-cell .record { color: var(--coral-deep); }
   .more { margin-top: 24px; }
 
-  /* Pricing */
+  /* Free to self-host */
   .price { background: var(--abyss); color: var(--paper); display: flex; flex-direction: column; gap: 20px; align-items: flex-start; }
   .amount { display: flex; align-items: baseline; gap: 10px; }
   .amount span { font-size: clamp(72px, 9vw, 104px); font-weight: 800; letter-spacing: -0.05em; line-height: 0.9; color: var(--coral); }

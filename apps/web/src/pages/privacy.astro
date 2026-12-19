@@ -1,44 +1,34 @@
 ---
-// Plain-language privacy page. Slack Marketplace requires a privacy policy URL.
-// Have this reviewed by a lawyer before submitting to the Marketplace or launching paid plans.
+// Plain-language privacy page. Unison is self-hosted, so this covers the app as you run it and this website.
+// Have it reviewed by a lawyer before any hosted offering or Marketplace listing.
 import Base from "../layouts/Base.astro";
 import Prose from "../components/Prose.astro";
 ---
 
 <Base title="Privacy · Unison" description="How Unison handles your data, in plain words.">
-  <Prose eyebrow="Privacy" title="How Unison handles your data" updated="October 6, 2026">
+  <Prose eyebrow="Privacy" title="How Unison handles your data" updated="December 19, 2026">
     <div class="callout">
       <p>
-        <strong>The short version:</strong> people tell Unison things they won't say in a meeting, so we
-        collect as little as possible. Today, the only thing we hold is your email if you join the waitlist.
+        <strong>The short version:</strong> you run Unison yourself, so we never receive your team's
+        conversations. This website holds only the email addresses of people who joined our earlier waitlist.
       </p>
     </div>
 
-    <h2>Where Unison is today</h2>
-    <p>
-      Unison is pre-launch. This website and its waitlist are live; the Slack app is in development. We'll
-      update this page before the app is available, and we'll email everyone on the waitlist when it changes.
-    </p>
-
-    <h2>This website and the waitlist</h2>
+    <h2>The Unison Slack app</h2>
+    <p>You host Unison on your own server, with your own Slack app and your own AI key. Your data moves between your Slack workspace, that server and the AI provider you set up. None of it passes through us.</p>
     <ul>
-      <li>If you join the waitlist, we store your email address.</li>
-      <li>We use it only to tell you about Unison: early access, launch, and changes to this page.</li>
-      <li>We don't sell it or share it with advertisers.</li>
-      <li>The site runs on Cloudflare, which processes basic request data (like IP addresses) to serve and protect the site.</li>
-      <li>We don't use advertising trackers.</li>
-      <li>Want it deleted? Email <a href="mailto:hello@preunison.com">hello@preunison.com</a> and we'll remove it.</li>
+      <li><strong>Your words stay in your private round.</strong> Each person's chat with Unison stays in their own DM. Only a one-line constraint they approve is shared with anyone else.</li>
+      <li><strong>Decisions live in your Slack.</strong> Unison keeps its working state and Decision Receipts in your Slack messages. It has no database.</li>
+      <li><strong>Your AI provider.</strong> To write its questions and drafts, Unison sends the relevant chat text to the AI provider you configure. With <code>APP_ENV=production</code>, that is only Anthropic's Claude, under your own Anthropic account and its data terms.</li>
+      <li><strong>Unison never decides.</strong> A named person on your team always makes the final call.</li>
     </ul>
 
-    <h2>How the Unison Slack app is being built</h2>
-    <p>These are the commitments we're designing the app around:</p>
+    <h2>This website</h2>
     <ul>
-      <li><strong>Your words stay in your private round.</strong> Only a one-line constraint you approve is shared with anyone else.</li>
-      <li><strong>Decisions live in your Slack.</strong> Unison is built to keep its working state and Decision Receipts inside your workspace, not in a database of ours.</li>
-      <li><strong>No training on your data.</strong> We don't use your Slack data to train AI models.</li>
-      <li><strong>We'll name our AI provider.</strong> Unison uses a third-party AI model to run conversations. We'll say which one, here and in our Slack listing.</li>
-      <li><strong>Unison never decides.</strong> A named person in your team always makes the final call.</li>
-      <li><strong>Unison Private</strong> lets larger teams run Unison on their own cloud account with their own AI key, so the data never passes through us.</li>
+      <li>The waitlist is closed. If you joined it, we keep your email address only to tell you about Unison.</li>
+      <li>We don't sell it or share it with advertisers. Email <a href="mailto:hello@preunison.com">hello@preunison.com</a> and we'll delete it.</li>
+      <li>The site runs on Cloudflare, which processes basic request data (like IP addresses) to serve and protect the site.</li>
+      <li>We don't use advertising trackers.</li>
     </ul>
 
     <h2>Contact</h2>
