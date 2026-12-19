@@ -9,8 +9,9 @@ sidebar:
 apps/bot/src/
 ├── engine/   Decision logic. Pure functions plus model calls. Never imports Slack.
 ├── llm/      The only way to call a model: provider chain, fallback, environment guard.
-├── slack/    Bolt app: handlers (app.ts), state in Slack (state.ts), Block Kit (views.ts).
-└── cli/      Terminal tools that use the same engine: sim, llm:try.
+├── slack/    Bolt app: handlers (app.ts), steps that write state (flow.ts),
+│             state in Slack (state.ts), Block Kit (views.ts).
+└── cli/      Terminal tools that use the same engine: sim, llm:try, eval:judge.
 ```
 
 **Why the engine never imports Slack:** the hard part of Unison is the conversation, not the plumbing. Keeping it Slack-free means `npm run sim` can replay a full interview in seconds, tests run without a network, and a future surface (Teams, web) reuses the same engine.
@@ -32,7 +33,7 @@ Every handler follows the same shape: **read state from Slack, call the engine, 
 | | Today | Planned |
 | --- | --- | --- |
 | Transport | Socket Mode locally. HTTP mode is built (`SLACK_TRANSPORT=http`) | HTTP events. The Marketplace does not accept Socket Mode apps |
-| Hosting | Your laptop | Proposed: a container on a small always-on host (Fly.io or Railway). Stateless, because state is in Slack |
+| Hosting | Your laptop, or the Docker image on any always-on host ([Run the container](/start/container/)) | A small always-on host (Fly.io or Railway). Stateless, because state is in Slack |
 | Models | Gemini → Groq → fake (`APP_ENV=testing`) | Anthropic only (`APP_ENV=production`) |
 
 The same codebase is meant to ship twice: **Unison Cloud** (we host it, we store nothing) and **Unison Private** (the customer deploys it with their own model key).

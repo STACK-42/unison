@@ -33,10 +33,14 @@ We posted test messages to find the real limit:
 
 Putting all constraints in the brief's metadata would overflow the budget with a few long lines, and two people approving at the same moment would overwrite each other. Thread replies are an **append-only log**: each approval adds a message, nothing is rewritten, and the brief only holds the small fixed part.
 
+## Recovering from a restart
+
+If the process restarts while it is drafting a decision, nothing in memory survives, and nothing needs to. The "Drafting a decision…" message in the brief's thread carries a **Try again** button for the decider. It re-reads the constraints from the thread and drafts again, so a retry is safe.
+
 ## Concurrency
 
-Approvals and sign-offs for one decision run one at a time through an in-process queue (`serial()` in `app.ts`), so a double click can't log twice.
+Approvals and sign-offs for one decision run one at a time through an in-process queue (`serial()` in `slack/flow.ts`), so a double click can't log twice.
 
 :::caution[Known limit]
-The queue lives in one process. On serverless hosting, two instances could process clicks for the same decision at once. Before moving to HTTP, make writes idempotent (e.g. check the thread again after posting and delete duplicates).
+The queue lives in one process. With two running instances, or on serverless hosting, two clicks for the same decision could be processed at once. Before running more than one instance, make writes idempotent (for example, check the thread again after posting and delete duplicates).
 :::

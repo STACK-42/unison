@@ -30,4 +30,4 @@ The idea comes from Jigsaw's [sensemaking tools](https://github.com/Jigsaw-Code/
 - **Order bias is not measured yet.** The eval judges one candidate per call, so it can't show whether the shuffle helps.
 - **Outcome constraints are rarely "met".** A need like "$2M in new revenue" can't be met by a plan's words, only by results, so the judge usually marks it unmet and the decider sees it in the notes. That is honest, but it may undercount good decisions.
 - **Ties are broken by order**, not by quality.
-- **No evaluation set yet.** We need a set of recorded decisions with human judgments to measure whether synthesis improves. This is where ML experiment practice applies most directly.
+- **Only the judge is measured.** `judge.jsonl` checks single verdicts. There is no set of recorded decisions with human judgments yet, so we can't tell whether the chosen decision gets better. This is where ML experiment practice applies most directly.

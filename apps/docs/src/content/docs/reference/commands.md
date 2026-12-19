@@ -32,7 +32,8 @@ sidebar:
 | --- | --- |
 | `npm run dev` | Docs dev server with live reload |
 | `npm run build` | Static build to `dist/`, including `/llms.txt` |
-| `npm run deploy` | Build and deploy to Cloudflare Pages project `unison-docs` |
+| `npm run preview` | Serve the built `dist/` locally |
+| `npm run deploy` | Build and deploy to Cloudflare Pages project `unison-docs` (docs.preunison.com). Ask before running |
 
 ## CI/CD (GitHub Actions)
 
@@ -40,5 +41,6 @@ sidebar:
 | --- | --- | --- |
 | `.github/workflows/ci.yml` | Every push to `main` and every pull request | Bot `typecheck` and `npm test`, website build and function types, docs build |
 | `.github/workflows/deploy-web.yml` | Pushes to `main` that touch `apps/web`, or run by hand | Builds and deploys preunison.com. Skipped until the repo has secret `CLOUDFLARE_API_TOKEN` and variable `CLOUDFLARE_ACCOUNT_ID` |
+| `.github/workflows/bot-image.yml` | Pull requests and pushes to `main` that touch `apps/bot`, or run by hand | Builds the bot's container image. On `main` it also publishes it as `ghcr.io/stack-42/unison-bot` (`latest` and the commit SHA) |
 
-The docs site and the bot have no deploy workflow yet: the docs aren't hosted, and the bot has no server.
+The docs site has no deploy workflow: it is deployed by hand with `npm run deploy`. The bot image is published, but nothing deploys it to a server yet. See [Run the container](/start/container/).
