@@ -9,3 +9,7 @@ compatibility_date = "2026-10-01"
 binding = "WAITLIST"
 id = "f8ffa27453a34179b93437dfe98d6c88"
 
+# Preview (branch) deploys are public URLs on *.unison-web.pages.dev. Give them no KV
+# binding, so the waitlist API refuses signups there instead of writing to the real list.
+[env.preview]
+kv_namespaces = []
