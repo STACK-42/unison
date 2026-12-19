@@ -1,9 +1,10 @@
 ---
 import Octo from "./Octo.astro";
 
-// Turnstile (Cloudflare's bot check) guards the waitlist when the build has a site key.
-// The key is public; the matching secret lives in the Pages project as TURNSTILE_SECRET.
-const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
+// Turnstile (Cloudflare's bot check) guards the waitlist. The site key is public; its
+// secret lives in the Pages project as TURNSTILE_SECRET. Set PUBLIC_TURNSTILE_SITE_KEY to
+// override it, e.g. to Turnstile's test key 1x00000000000000000000AA for local testing.
+const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAAG3hABZMlOoMSuKb";
 ---
 
 <div class="waitlist">
