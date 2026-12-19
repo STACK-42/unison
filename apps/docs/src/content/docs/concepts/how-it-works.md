@@ -32,7 +32,7 @@ The person clicks **Approve and share**, or **Edit first** to rewrite it. Only t
 
 ## 4. Synthesis
 
-When everyone has shared, Unison drafts three to five candidate decisions. A separate judge call checks each one against each constraint and must quote the words that meet it. Unison sends the best one to the decider as a **Proposed decision**, with notes on any tradeoff. See [synthesis](/engine/synthesis/).
+When everyone has shared, Unison drafts three to five candidate decisions. A separate judge call checks each one against each constraint and must quote the words that meet it. Unison sends the best one to the decider as a **Proposed decision**, with notes on any tradeoff. While it drafts, the brief's thread shows "Drafting a decision…" with a **Try again** button, so the decider can restart a draft that stalled. See [synthesis](/engine/synthesis/).
 
 ## 5. Decider approval and Receipt
 

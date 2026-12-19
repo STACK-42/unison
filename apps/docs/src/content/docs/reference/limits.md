@@ -21,6 +21,8 @@ sidebar:
 | Metadata per message | 3,900 bytes (Slack drops above ~4,000) | `METADATA_BUDGET`, `slack/state.ts` |
 | Non-ASCII character in metadata | counts as 6 bytes | measured, see [zero-copy state](/architecture/zero-copy-state/) |
 | DM history read per turn | last 100 messages | `loadInterview()`, `slack/state.ts` |
+| Brief thread read | first 200 replies (constraints and Receipt) | `loadDecision()`, `slack/state.ts` |
+| Model call timeout (Gemini, Groq) | 60 seconds | `timeoutMs`, `llm/providers/openai-compatible.ts` |
 | Duplicate-event memory | 10 minutes per event ID | `DEDUPE_TTL_MS`, `slack/dedupe.ts` |
 | Event IDs remembered at once | 10,000 (oldest dropped first) | `DEDUPE_MAX_IDS`, `slack/dedupe.ts` |
 | Decision-log channels per Receipt | 3 | `MAX_LOG_CHANNELS`, `slack/state.ts` |

@@ -9,8 +9,9 @@ sidebar:
 apps/bot/src/
 ├── engine/   Decision logic. Pure functions plus model calls. Never imports Slack.
 ├── llm/      The only way to call a model: provider chain, fallback, environment guard.
-├── slack/    Bolt app: handlers (app.ts), state in Slack (state.ts), Block Kit (views.ts).
-└── cli/      Terminal tools that use the same engine: sim, llm:try.
+├── slack/    Bolt app: handlers (app.ts), steps that write state (flow.ts),
+│             state in Slack (state.ts), Block Kit (views.ts).
+└── cli/      Terminal tools that use the same engine: sim, llm:try, eval:judge.
 ```
 
 **Why the engine never imports Slack:** the hard part of Unison is the conversation, not the plumbing. Keeping it Slack-free means `npm run sim` can replay a full interview in seconds, tests run without a network, and a future surface (Teams, web) reuses the same engine.
