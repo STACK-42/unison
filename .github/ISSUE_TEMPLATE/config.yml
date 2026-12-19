@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security or privacy problem
+    url: https://github.com/STACK-42/unison/security/advisories/new
+    about: Report it privately, not in a public issue. See SECURITY.md.
+  - name: Try the live demo
+    url: https://preunison.com/demo
+    about: See a whole decision play out in your browser before you install anything.

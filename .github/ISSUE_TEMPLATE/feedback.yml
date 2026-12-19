@@ -1,0 +1,37 @@
+name: Feedback
+description: You tried Unison (or the demo) and want to tell us what you think.
+labels: ["feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying Unison. Short answers are fine, and you can skip any question.
+        Please don't paste real conversations from your Slack. Describe them instead.
+  - type: dropdown
+    id: tried
+    attributes:
+      label: How did you try it?
+      options:
+        - The live demo at preunison.com/demo
+        - npm run sim in my terminal
+        - In my own Slack workspace
+        - I read the code or docs
+    validations:
+      required: true
+  - type: textarea
+    id: worked
+    attributes:
+      label: What worked for you?
+  - type: textarea
+    id: didnt
+    attributes:
+      label: What didn't work, or felt wrong?
+      description: Confusing steps, a question that missed the point, a decision you wouldn't accept.
+  - type: textarea
+    id: team
+    attributes:
+      label: Would your team use this? Why or why not?
+  - type: textarea
+    id: else
+    attributes:
+      label: Anything else?

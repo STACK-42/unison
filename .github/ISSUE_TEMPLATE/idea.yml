@@ -1,0 +1,30 @@
+name: Idea or enhancement
+description: Suggest a feature or a change to how Unison works.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe the situation your team was in. The problem helps us more than a ready-made solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like Unison to do?
+    validations:
+      required: true
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Product rules
+      description: Unison makes a few promises (see CONTRIBUTING.md). Check the ones your idea keeps. It's fine if it breaks one; just say so below.
+      options:
+        - label: A named person still makes the decision (Unison never decides)
+        - label: Only constraints a person approved are shared, never their private chat
+        - label: Nothing is stored outside the team's Slack
+  - type: textarea
+    id: else
+    attributes:
+      label: Anything else?

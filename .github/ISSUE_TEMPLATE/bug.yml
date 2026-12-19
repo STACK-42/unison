@@ -1,0 +1,55 @@
+name: Bug report
+description: Something in Unison doesn't work the way it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Found a security or privacy problem, such as one person's private chat reaching someone else? Don't open an issue. Follow [SECURITY.md](https://github.com/STACK-42/unison/blob/main/SECURITY.md) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Tag @Unison with "..."
+        2. Click Start private chats
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did it happen?
+      options:
+        - Slack app (Socket Mode)
+        - Slack app (HTTP)
+        - npm run sim
+        - npm run eval:judge
+        - Website or demo
+        - Docs
+        - Somewhere else
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: The bot's console output around the problem, if you have it. Remove tokens, keys and anything people wrote.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Commit or version
+      description: Output of `git rev-parse --short HEAD`, and your Node version (`node -v`).
