@@ -16,7 +16,8 @@ sidebar:
 | `npm run llm:try` | One live prompt and one extraction through the provider chain |
 | `npm run eval:judge` | Check the synthesis judge against `evals/judge.jsonl` and print a confusion matrix. Add `-- --tag attack` for one kind of row |
 | `npm run icon` | Re-render `assets/icon.png` from `assets/icon.html` (headless Chrome) |
-| `docker build -t unison-bot .` | Build the container image (HTTP mode). See [Run the container](/start/container/) |
+| `npm run slack:link` | Print the one-click "Create the Slack app" link for `manifest.json`. Paste it into the README and `start/self-host.md` after editing the manifest |
+| `docker build -t unison-bot .` | Build the container image (Socket Mode by default). See [Self-host Unison](/start/self-host/) |
 
 ## `apps/web` (preunison.com)
 
@@ -43,4 +44,4 @@ sidebar:
 | `.github/workflows/deploy-web.yml` | Pushes to `main` that touch `apps/web`, or run by hand | Builds and deploys preunison.com. Skipped until the repo has secret `CLOUDFLARE_API_TOKEN` and variable `CLOUDFLARE_ACCOUNT_ID` |
 | `.github/workflows/bot-image.yml` | Pull requests and pushes to `main` that touch `apps/bot`, or run by hand | Builds the bot's container image. On `main` it also publishes it as `ghcr.io/stack-42/unison-bot` (`latest` and the commit SHA) |
 
-The docs site has no deploy workflow: it is deployed by hand with `npm run deploy`. The bot image is published, but nothing deploys it to a server yet. See [Run the container](/start/container/).
+The docs site has no deploy workflow: it is deployed by hand with `npm run deploy`. The bot image is published; self-hosters run it themselves, and our own copy on Fly.io is deployed by hand. See [Self-host Unison](/start/self-host/).
