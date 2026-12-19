@@ -1,0 +1,22 @@
+# Render Blueprint for the "Deploy to Render" button in the README.
+# It runs the bot as a background worker in Socket Mode, so it needs no public
+# URL. Render asks for the three secrets when you deploy; they go to your own
+# Render account, never into this file. Workers have no free plan on Render.
+
+services:
+  - type: worker
+    name: unison
+    runtime: docker
+    rootDir: apps/bot
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: SLACK_BOT_TOKEN      # xoxb-…, Slack app → Install App
+        sync: false
+      - key: SLACK_APP_TOKEN      # xapp-…, Slack app → Basic Information → App-Level Tokens (connections:write)
+        sync: false
+      - key: ANTHROPIC_API_KEY    # your own key, console.anthropic.com
+        sync: false
+      - key: APP_ENV              # production uses only Anthropic, safe for real team data
+        value: production
+      - key: SLACK_TRANSPORT
+        value: socket
