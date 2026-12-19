@@ -5,3 +5,5 @@ assets
 *.md
 Dockerfile
 .dockerignore
+evals
+fly.toml
