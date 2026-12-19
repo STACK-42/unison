@@ -46,10 +46,40 @@ const normalize = (text: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 
-/** A "met" verdict counts only if its quoted evidence really appears in the decision. */
-export function grounded(decision: string, check: { met: boolean; evidence: string }): boolean {
+/** A quote must be at least this many words. One word ("Q1", "engineers") is too easy to find by chance. */
+export const MIN_EVIDENCE_WORDS = 2;
+
+// Words that say nothing about what a constraint needs. "team" is here because every decision says "the team".
+const FILLER = new Set(
+  (
+    "the a an and or but of to in on at by for from with into onto than then that this these those it its is are be " +
+    "been was were will would can could should may might must need needs needed cannot not no yes also all any each " +
+    "our your their his her they them we us you who what when how which team teams have has had do does did get"
+  ).split(" "),
+);
+
+/** The words of a text that carry meaning: any word with a digit ("q1", "2m"), or a non-filler word of 3+ letters. */
+function keyWords(text: string): string[] {
+  return normalize(text)
+    .split(" ")
+    .filter((w) => /\p{N}/u.test(w) || (w.length >= 3 && !FILLER.has(w)))
+    .map((w) => (w.startsWith("ال") && w.length > 4 ? w.slice(2) : w)); // Arabic "the" prefix
+}
+
+/** Same word, or one is the other plus an ending ("engineer" / "engineers", "quarter" / "quarters"). */
+const sameWord = (a: string, b: string) => a === b || (Math.min(a.length, b.length) >= 4 && (a.startsWith(b) || b.startsWith(a)));
+
+/**
+ * A "met" verdict counts only if its quoted evidence really appears in the decision, is long enough to mean
+ * something, and shares at least one key word with the constraint. A real but unrelated quote ("the team") fails.
+ */
+export function grounded(decision: string, constraint: string, check: { met: boolean; evidence: string }): boolean {
+  if (!check.met) return false;
   const quote = normalize(check.evidence);
-  return check.met && quote.length > 0 && normalize(decision).includes(quote);
+  if (quote.split(" ").filter(Boolean).length < MIN_EVIDENCE_WORDS) return false;
+  if (!` ${normalize(decision)} `.includes(` ${quote} `)) return false;
+  const needed = keyWords(constraint);
+  return keyWords(quote).some((w) => needed.some((n) => sameWord(w, n)));
 }
 
 export interface Candidate {
@@ -132,9 +162,9 @@ export async function synthesize(llm: LLM, brief: Brief, constraints: SharedCons
   const scored = decisions.map((decision, i) => {
     // Line checks up by the constraint number the judge wrote, not by position: judges sometimes shuffle the order.
     const checks = judged.verdicts[i]!.checks;
-    const satisfies = constraints.map((_, k) => {
+    const satisfies = constraints.map((constraint, k) => {
       const check = checks.find((c) => c.constraint === k + 1);
-      return check ? grounded(decision, check) : false;
+      return check ? grounded(decision, constraint.text, check) : false;
     });
     return { decision, satisfies, score: satisfies.filter(Boolean).length };
   });

@@ -150,16 +150,38 @@ describe("synthesis", () => {
 });
 
 describe("grounded", () => {
+  const need = "Needs two engineers on self-serve onboarding in Q1.";
+
   it("tolerates case, punctuation and spacing, but not paraphrase", () => {
     const decision = "Ship self-serve onboarding in Q1, with two engineers.";
-    assert.equal(grounded(decision, met("Self-serve onboarding in Q1 with two engineers")), true);
-    assert.equal(grounded(decision, met("ship self serve onboarding  in q1")), true);
-    assert.equal(grounded(decision, met("launch onboarding early")), false);
-    assert.equal(grounded(decision, met("")), false);
-    assert.equal(grounded(decision, unmet("Ship self-serve onboarding")), false);
+    assert.equal(grounded(decision, need, met("Self-serve onboarding in Q1 with two engineers")), true);
+    assert.equal(grounded(decision, need, met("ship self serve onboarding  in q1")), true);
+    assert.equal(grounded(decision, need, met("launch onboarding early")), false);
+    assert.equal(grounded(decision, need, met("")), false);
+    assert.equal(grounded(decision, need, unmet("Ship self-serve onboarding")), false);
+  });
+
+  it("rejects a real quote that says nothing about the constraint", () => {
+    const decision = "The team will ship the pricing page in Q2.";
+    assert.equal(grounded(decision, "Needs two engineers on onboarding in Q1", met("the team")), false);
+    assert.equal(grounded(decision, "Needs two engineers on onboarding in Q1", met("the team will ship")), false);
+  });
+
+  it("accepts a short quote that is real and on point", () => {
+    const decision = "Put two engineers in Q1 on onboarding, then start pricing.";
+    assert.equal(grounded(decision, "Needs two engineers on onboarding in Q1", met("two engineers in Q1")), true);
+    assert.equal(grounded(decision, "Needs one engineer for onboarding", met("two engineers")), true); // engineer ~ engineers
+  });
+
+  it("rejects a one-word quote and a quote cut out of the middle of a word", () => {
+    const decision = "Put two engineers in Q1 on onboarding.";
+    assert.equal(grounded(decision, "Needs two engineers in Q1", met("engineers")), false);
+    assert.equal(grounded(decision, "Needs two engineers in Q1", met("ngineers in")), false);
   });
 
   it("works for Arabic text", () => {
-    assert.equal(grounded("نطلق الخدمة الذاتية في الربع الأول.", met("الخدمة الذاتية")), true);
+    assert.equal(grounded("نطلق الخدمة الذاتية في الربع الأول.", "يحتاج إلى إطلاق الخدمة الذاتية قبل الصيف.", met("الخدمة الذاتية")), true);
+    assert.equal(grounded("نطلق الخدمة الذاتية في الربع الأول.", "يحتاج إلى خدمة ذاتية قبل الصيف.", met("الخدمة الذاتية")), true);
+    assert.equal(grounded("نطلق الخدمة الذاتية في الربع الأول.", "يحتاج إلى مهندسين اثنين.", met("الخدمة الذاتية")), false);
   });
 });
