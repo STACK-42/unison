@@ -61,3 +61,18 @@ To try HTTP mode from a laptop, give the container a public URL with a tunnel su
 - A restart drops turns that were in flight. Fine at beta scale.
 - The container stores nothing. All state lives in your Slack workspace ([zero-copy state](/architecture/zero-copy-state/)), so it can be replaced at any time.
 - Any host that runs a container and keeps it awake works: Fly.io, Railway, Render, a VM, or your company's AWS, GCP or Azure. Turn off scale-to-zero or sleep on idle.
+
+## Deploy to Fly.io
+
+`apps/bot/fly.toml` runs the image as one always-on machine (512 MB, region `iad`) with `APP_ENV=production`, and Fly checks `/healthz` every 30 seconds. To host your own copy, change `app` to a name of your own, then from `apps/bot`:
+
+```bash
+fly auth login
+fly apps create <your-app-name>
+fly secrets set SLACK_BOT_TOKEN=xoxb-… SLACK_SIGNING_SECRET=… ANTHROPIC_API_KEY=…
+fly deploy --remote-only --ha=false
+```
+
+`--remote-only` builds the image on Fly's builder, and `--ha=false` keeps it to a single machine. Use your own app's name in the Slack request URLs: `https://<your-app-name>.fly.dev/slack/events`. `fly logs` shows the bot's output.
+
+Create the Slack app with Socket Mode still on, so it saves without a reachable URL. Install it, deploy with its tokens, then switch it to HTTP as above: Slack checks the URL against the running bot.
