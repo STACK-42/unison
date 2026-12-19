@@ -1,0 +1,73 @@
+---
+// "Set it up" section: the three self-host steps. The Slack link is built from
+// apps/bot/manifest.json at build time (same encoding as `npm run slack:link`
+// in apps/bot), so it always matches the app the bot expects.
+import manifest from "../../../bot/manifest.json";
+
+const slackLink = `https://api.slack.com/apps?new_app=1&manifest_json=${encodeURIComponent(JSON.stringify(manifest))}`;
+const repo = "https://github.com/STACK-42/unison";
+const guide = `${repo}/blob/main/apps/docs/src/content/docs/start/self-host.md`;
+---
+
+<section class="section on-dark" id="setup">
+  <span id="waitlist" aria-hidden="true"></span>
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div class="eyebrow">Set it up</div>
+      <h2 class="h2">Run Unison in your Slack in about ten minutes</h2>
+      <p class="lede">
+        You host it yourself, with your own Slack app and your own Anthropic key. Your team's conversations go
+        from your Slack to your server and your AI provider, never to us.
+      </p>
+    </div>
+
+    <ol class="setup grid" style="--min:280px">
+      <li class="card card-deep stack reveal">
+        <span class="big-num">01</span>
+        <p class="h3">Create the Slack app</p>
+        <p class="body">Slack opens with Unison's settings filled in. Pick your workspace and click Create.</p>
+        <a class="btn btn-coral" href={slackLink} target="_blank" rel="noopener">Create the Slack app</a>
+      </li>
+      <li class="card card-deep stack reveal">
+        <span class="big-num">02</span>
+        <p class="h3">Copy two tokens</p>
+        <p class="body">Under <b>Install App</b>, install it and copy the bot token (<code>xoxb-…</code>). Under <b>Basic Information → App-Level Tokens</b>, make one with the <code>connections:write</code> scope (<code>xapp-…</code>).</p>
+      </li>
+      <li class="card card-deep stack reveal">
+        <span class="big-num">03</span>
+        <p class="h3">Run it</p>
+        <p class="body">On any machine that stays on:</p>
+        <pre class="cmd"><code>docker run -d --restart unless-stopped \
+  -e APP_ENV=production \
+  -e SLACK_BOT_TOKEN=xoxb-… \
+  -e SLACK_APP_TOKEN=xapp-… \
+  -e ANTHROPIC_API_KEY=sk-ant-… \
+  ghcr.io/stack-42/unison-bot</code></pre>
+        <p class="body">Or let Render host it on your account:</p>
+        <a href={`https://render.com/deploy?repo=${repo}`} target="_blank" rel="noopener" class="render">
+          <img src="https://render.com/images/deploy-to-render-button.svg" alt="Deploy to Render" width="153" height="40" />
+        </a>
+      </li>
+    </ol>
+
+    <p class="body more reveal">
+      Then add Unison to a channel and tag it with a question. It needs no database and no public URL. Fly.io,
+      every setting and the hosting notes are in the <a href={guide}>self-host guide</a>.
+    </p>
+  </div>
+</section>
+
+<style>
+  .setup { list-style: none; padding: 0; margin: 0; align-items: stretch; }
+  .setup .btn, .render { align-self: flex-start; }
+  .render { line-height: 0; }
+  code { font-family: var(--font-record); font-size: 0.9em; }
+  .cmd {
+    margin: 0; padding: 14px 16px; overflow-x: auto;
+    background: var(--abyss); border: 1px solid var(--abyss-line); border-radius: 10px;
+    font-family: var(--font-record); font-size: 12.5px; line-height: 1.6; color: var(--mist-2);
+  }
+  .cmd code { font-size: inherit; }
+  .more { margin-top: 24px; color: var(--mist-2); }
+  .more a { color: var(--coral); }
+</style>
