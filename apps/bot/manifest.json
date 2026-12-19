@@ -4,9 +4,10 @@
     "minor_version": 1
   },
   "display_information": {
-    "name": "Unison (dev)",
-    "description": "Gets a team to a decision through private 1:1 chats. Development build.",
-    "background_color": "#12142E"
+    "name": "Unison",
+    "description": "Gets a team to a decision through private 1:1 chats.",
+    "background_color": "#12142E",
+    "long_description": "Unison helps a team reach a decision without a meeting.\n\nTag @Unison in a channel with a question and the people involved, for example: \"@Unison Should we move the launch to March? @Maya @Sam\". Unison drafts a brief with the question, the participants, who decides and the deadline. It sends no messages until the person who asked clicks Start.\n\nEach participant then has a short private chat with Unison. It asks what they need and what would make an option fail for them, and turns each answer into a one-line constraint. They approve or edit every line before anyone else sees it, and the rest of the chat stays private.\n\nOnce everyone has shared, Unison drafts a few candidate decisions, checks each one against every approved constraint, and proposes the one that meets the most. A named person makes the call, and everyone else can click \"I can live with this\". The result is a Decision Receipt in the channel. Invite Unison to a #decisions channel and it copies Receipts there as a searchable log.\n\nUnison never decides for you, and it has no database: the brief, the constraints and the Receipt live in your Slack messages. To write its questions and drafts, it sends the relevant chat text to Anthropic's Claude."
   },
   "features": {
     "bot_user": {
