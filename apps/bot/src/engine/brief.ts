@@ -18,6 +18,7 @@ export async function draftBrief(llm: LLM, request: string): Promise<{ question:
     system: SYSTEM,
     messages: [{ role: "user", content: request }],
     maxTokens: 400,
+    step: "brief",
   });
   return {
     question: clip(value.question.trim() || request, MAX_QUESTION_CHARS),

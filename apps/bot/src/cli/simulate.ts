@@ -4,7 +4,7 @@
 //   npm run sim -- --shared       Unison also knows one constraint another person already approved
 import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
-import { createLLM, loadLlmConfig } from "../llm/index.ts";
+import { createLLM, loadLlmConfig, summarize, type Trace } from "../llm/index.ts";
 import { nextInterviewStep, openingMessage } from "../engine/index.ts";
 import type { Brief, SharedConstraint, Turn } from "../engine/index.ts";
 
@@ -46,7 +46,8 @@ const shared: SharedConstraint[] = args.includes("--shared")
   : [];
 
 const config = loadLlmConfig();
-const llm = createLLM(config);
+const traces: Trace[] = [];
+const llm = createLLM(config, undefined, [(t) => traces.push(t)]);
 console.log(`LLM: ${config.chain.map((p) => `${p.name}(${p.model})`).join(" → ")}${shared.length ? "  ·  shared: Lee's constraint" : ""}\n`);
 
 const rl = script ? undefined : createInterface({ input: stdin, output: stdout });
@@ -91,3 +92,4 @@ while (true) {
   transcript.push({ from: "unison", text });
 }
 rl?.close();
+console.log(`\nModel calls (numbers only):\n${summarize(traces)}`);

@@ -28,7 +28,8 @@ The app is defined by `apps/bot/manifest.json` and built with [Bolt for JavaScri
 | `message` in a DM | Next interview step: a question or a proposal card | The participant |
 | `approve_constraint` button | Log the line in the brief's thread, update the brief | The participant |
 | `edit_constraint` button + modal | Same, with their edited line | The participant |
-| All constraints in | Synthesize, send a Proposed decision to the decider's DM | Automatic |
+| All constraints in | Post "Drafting a decision…" with a Try again button, synthesize, send a Proposed decision to the decider's DM | Automatic |
+| `retry_synthesis` button | Synthesize again from the thread's state (for a draft lost to a restart or failure) | The decider, until a proposal is sent |
 | `approve_decision` button | Post the Receipt (thread and channel) | The decider, once |
 | `edit_decision` button + modal | Same, with the edited decision | The decider, once |
 | `sign_off` button | Record "I can live with this" on the Receipt and its log copies | Each participant except the decider, once |
@@ -45,6 +46,8 @@ Anyone can turn the log on or off with Slack's own controls. Nothing is stored.
 - A failed copy never blocks the Receipt. It is logged as a warning.
 
 Refusals ("Only the decider can approve…") are sent so only the clicker sees them.
+
+Permissions are checked where data is written, not only in the UI. Sharing a constraint and running an interview turn both check that the person is in `participantIds` (`isParticipant()` in `state.ts`). The share and synthesis steps live in `slack/flow.ts`, which tests run with a fake Slack client.
 
 ## Socket Mode and HTTP
 
@@ -66,4 +69,4 @@ Slack expects "got it" (HTTP 200) within 3 seconds, but a turn that calls the mo
 
 ### Duplicate protection
 
-If Slack misses our "got it", it sends the same event again (right away, after about 1 minute, and after about 5). A global middleware in `app.ts` checks each event's `event_id` against `RecentIds` (`slack/dedupe.ts`) and skips repeats, so nobody gets the same reply twice. It holds IDs only, for 10 minutes, in memory. That works for one running instance; several instances would need a shared store such as Redis, still holding IDs only. Button clicks have no event ID and aren't retried; double clicks are handled by `serial()` per decision.
+If Slack misses our "got it", it sends the same event again (right away, after about 1 minute, and after about 5). A global middleware in `app.ts` checks each event's `event_id` against `RecentIds` (`slack/dedupe.ts`) and skips repeats, so nobody gets the same reply twice. It holds IDs only, for 10 minutes, in memory. That works for one running instance; several instances would need a shared store such as Redis, still holding IDs only. **Run one instance in production.** The per-decision queue (`serial()`) is in memory too. Button clicks have no event ID and aren't retried; double clicks are handled by `serial()` per decision.
