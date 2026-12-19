@@ -3,10 +3,10 @@ import type { Completion, CompletionRequest, Provider } from "../types.ts";
 type Schema = Record<string, unknown>;
 
 /** Zero-cost provider. Pass `reply` to script answers; otherwise it echoes, or fills the JSON schema with placeholders. */
-export function fakeProvider(reply?: (req: CompletionRequest) => string): Provider {
+export function fakeProvider(reply?: (req: CompletionRequest) => string, model = "fake-scripted"): Provider {
   return {
     name: "fake",
-    model: "fake-scripted",
+    model,
     async complete(req: CompletionRequest): Promise<Completion> {
       const lastUser = [...req.messages].reverse().find((m) => m.role === "user")?.content ?? "";
       const text = reply
@@ -14,7 +14,7 @@ export function fakeProvider(reply?: (req: CompletionRequest) => string): Provid
         : req.jsonSchema
           ? JSON.stringify(sampleFromSchema(req.jsonSchema))
           : `[fake reply to: ${lastUser.slice(0, 80)}]`;
-      return { text, provider: "fake", model: "fake-scripted", usage: { inputTokens: 0, outputTokens: 0 } };
+      return { text, provider: "fake", model, usage: { inputTokens: 0, outputTokens: 0 } };
     },
   };
 }

@@ -4,10 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repo layout and status
 
+**Status (Dec 2026):** A and Awab paused Unison as a company and keep developing it as a public, source-available project (license FSL-1.1-ALv2, unchanged). Outside users report bugs, ideas and feedback through GitHub issue forms (`.github/ISSUE_TEMPLATE/`); there are no Discussions. Write public-facing text (README, issues, docs) for people who found the project on LinkedIn or GitHub, and call it "source available", not "open source", unless the license changes.
+
 Monorepo. Each app has its own folder and its own `package.json`; there is no root tooling yet.
 
 - `apps/web/` is the **live**, public website at **preunison.com** (domain on Cloudflare).
-- `apps/docs/` is the engineering docs site (Starlight, Astro 7). Pages are Markdown in `src/content/docs/`; the build also emits `/llms.txt` for AI tools. Live at `docs.preunison.com` (Cloudflare Pages project `unison-docs`), behind Cloudflare Access: only emails on the Access policy can log in, and that includes `/llms.txt`. The Access app also covers `unison-docs.pages.dev` and `*.unison-docs.pages.dev`; any new hostname must be added there before it goes live.
+- `apps/docs/` is the engineering docs site (Starlight, Astro 7). Pages are Markdown in `src/content/docs/`; the build also emits `/llms.txt` for AI tools. Live at `docs.preunison.com` (Cloudflare Pages project `unison-docs`). It was behind Cloudflare Access (team login) until Dec 2026 and is meant to be public now; A removes the Access application in the Cloudflare dashboard. Write the docs for outside contributors.
 - `apps/bot/` is the Slack app, **working core loop**: brief drafting → parallel private interviews → constraint approval → synthesis → decider approval → receipt → sign-offs. Decision log: invite @Unison to `#decisions` (or a name with "decision" and "log") to copy public-channel Receipts there; remove it to stop. Missing: website integration (plan: `learn/02-30-day-launch-plan.md`).
 
 CI/CD lives in `.github/workflows/`: `ci.yml` runs on every push to `main` and every PR (bot typecheck + tests, web build + function types, docs build); `bot-image.yml` builds `apps/bot/Dockerfile` on PRs (with a smoke test that it boots in HTTP mode) and pushes `ghcr.io/stack-42/unison-bot:latest` and `:<sha>` from `main`; `deploy-web.yml` deploys `apps/web` to preunison.com on pushes that touch it, and is skipped until the repo has secret `CLOUDFLARE_API_TOKEN` and variable `CLOUDFLARE_ACCOUNT_ID`. Keep CI green before pushing. The root `README.md` is what GitHub shows; it uses GitHub alerts (`> [!NOTE]` etc.).
@@ -58,7 +60,7 @@ npm run icon        # re-render assets/icon.png (Slack app icon) from assets/ico
 - **Environment guard, enforced in `src/llm/config.ts` and covered by tests:** `APP_ENV` defaults to `testing`. Testing uses Gemini → Groq → fake and refuses Anthropic providers or Claude model names, so development never spends Claude credit. Production allows only Anthropic, because free tiers may train on prompts and must never see real Slack data. Don't weaken this without asking A.
 - Providers in the chain fall back on HTTP errors, timeouts or output that fails the schema, with a warning.
 - `src/engine/` is the core: brief drafting, the interview (one question per turn, at least 2 answers before proposing, forced proposal after 4), synthesis (generate 3–5 candidate decisions, a separate judge call checks each against each constraint with quoted evidence, pick the top), and the prompt rules. It never imports Slack. Privacy rule: an interview prompt gets only that person's own chat plus other people's *approved* constraints. Synthesis approach inspired by Jigsaw's sensemaking-tools and agreement-maximization model (see `learn/04-sensemaking-and-synthesis.md`).
-- Container: `apps/bot/Dockerfile` (node:24-slim, runtime deps only, `SLACK_TRANSPORT=http`, port 3000, no tests). One image for Unison Cloud and Unison Private; docs in `start/container.md`.
+- Container: `apps/bot/Dockerfile` (node:24-slim, runtime deps only, `SLACK_TRANSPORT=http`, port 3000, no tests). This is how people self-host it; docs in `start/container.md`.
 - Transport: `SLACK_TRANSPORT=socket` (default, local) or `http` (production: Slack POSTs to `/slack/events`, needs `SLACK_SIGNING_SECRET`; `/healthz` for the host). The app relies on an always-on process to finish slow LLM work after Bolt has acknowledged Slack. `slack/dedupe.ts` skips redelivered events by `event_id` (IDs only, 10 minutes, in memory; one instance).
 - `src/slack/` adapts the engine to Slack. State is zero-copy: the brief message's metadata holds the decision, each approved constraint is a reply in the brief's thread with its own metadata (append-only log), and each interview transcript is re-read from the DM on every turn. The Receipt (after decider approval) is posted to the originating channel, and sign-offs are "I can live with this" button clicks recorded in the Receipt's own metadata (log copies update to match). Measured: Slack silently drops metadata over ~4,000 bytes and counts each non-ASCII character as 6 bytes; `metadata()` in `state.ts` refuses anything over budget.
 
@@ -86,7 +88,7 @@ Source of truth: `Unison's Octopus Branding/` (`Unison Brand.dc.html`, `Octo.dc.
 ## People and how to work with them
 
 - **A (Ahmed)** is the CTO and the person usually at the keyboard. Background: classical ML research and experimentation (strong on stats, modeling, running experiments). Product/startup engineering is something they did years ago and are re-learning now. Explain web/Slack/infra/LLM-engineering concepts without assuming prior knowledge; map them to ML-research analogies where it helps. Treat this as a build-and-learn partnership: explain the *why* behind architectural choices, not just the code.
-- **Awab Altayib** (shows up as `_canmore` / `[Jev]` in `context/conversation.txt`) is the CEO and founder, and the author of the pitch deck and the research in `context/message.txt`.
+- **Awab Altayib** is the co-founder (CEO while Unison was a company), and the author of the pitch deck and the research in `context/message.txt`.
 
 ## `learn/` directory
 
@@ -148,4 +150,4 @@ Open questions for the first technical spike:
 Founding material. It is **private and local only**: git ignores it and it was stripped from the repo history before the repo goes public, so it exists only on the founders' machines (a fresh clone has no `context/`). If it is present, read it for background and do not modify it. Never commit it, and don't copy its contents (pricing, pitch numbers, the founders' chat) into public files unless A says so.
 - `conversation.txt` is the founders' first chat with the original pitch.
 - `message.txt` is Awab's Slack-platform research and the architecture recommendation above.
-- `Unison Pitch Deck.pdf` is the pre-seed deck: pricing $12/active participant/month, first 3 decisions free, 90-day goal of 50 workspaces, 200 decisions, 20% paid conversion.
+- `Unison Pitch Deck.pdf` is the pre-seed deck, with pricing and growth goals. Keep its numbers out of public files.

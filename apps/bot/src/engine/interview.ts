@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { ChatMessage, CompletionRequest, LLM } from "../llm/index.ts";
 import { clip } from "./brief.ts";
 import type { Brief, InterviewStep, SharedConstraint, Turn } from "./types.ts";
+import { constraintTag, DATA_RULE } from "./untrusted.ts";
 
 /** Unison must hear at least this many answers before proposing, and must propose after MAX_ANSWERS. */
 export const MIN_ANSWERS = 2;
@@ -57,7 +58,8 @@ export function buildInterviewPrompt(input: InterviewInput, mode: PromptMode): O
     lines.push(
       "",
       "Constraints other people have approved for sharing (you may raise these to test fit, e.g. \"Another leader needs X. Would that work for you?\"):",
-      ...others.map((s) => `- ${s.name}: ${s.text}`),
+      ...others.map((s, i) => constraintTag(i + 1, s.name, s.text)),
+      DATA_RULE,
       "You know nothing else about the other people. Never invent or guess what they said.",
     );
   }
@@ -91,7 +93,7 @@ export function buildInterviewPrompt(input: InterviewInput, mode: PromptMode): O
   for (const turn of transcript) {
     messages.push({ role: turn.from === "unison" ? "assistant" : "user", content: turn.text });
   }
-  return { system: lines.join("\n"), messages, maxTokens: 400 };
+  return { system: lines.join("\n"), messages, maxTokens: 400, step: "interview" };
 }
 
 export async function nextInterviewStep(llm: LLM, input: InterviewInput): Promise<InterviewStep> {

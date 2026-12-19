@@ -1,11 +1,11 @@
 ---
 title: Run the container
-description: Run or host the Slack app as one Docker image, for Unison Cloud or a customer's own cloud.
+description: Host the Slack app yourself as one Docker image.
 sidebar:
   order: 3
 ---
 
-The Slack app ships as one Docker image. The same image serves both deployments: Unison Cloud, which we host, and Unison Private, which a customer runs in their own cloud with their own Slack app and LLM key.
+The Slack app ships as one Docker image. Nobody hosts Unison for you, so this is how a team runs it every day: on a server of its own, with its own Slack app and model keys.
 
 The image runs in HTTP mode (`SLACK_TRANSPORT=http`): Slack POSTs to `/slack/events` and the host checks `/healthz`. It needs an always-on host, not a serverless function, because the work goes on after Slack gets its "got it". See [Socket Mode and HTTP](/slack/app/#socket-mode-and-http).
 
@@ -36,7 +36,7 @@ docker build -t unison-bot apps/bot
 | `SLACK_BOT_TOKEN` | yes | `xoxb-…`, from **Install App** |
 | `SLACK_SIGNING_SECRET` | yes | **Basic Information → Signing Secret** |
 | `APP_ENV` | yes, for real data | `production` allows only Anthropic. The default `testing` uses free Gemini and Groq and is for sandboxes only. |
-| `ANTHROPIC_API_KEY` | in production | The customer's own key for Unison Private |
+| `ANTHROPIC_API_KEY` | in production | Your own key |
 | `GEMINI_API_KEY`, `GROQ_API_KEY` | in testing | |
 | `PORT` | no | Default `3000` |
 
@@ -60,4 +60,4 @@ To try HTTP mode from a laptop, give the container a public URL with a tunnel su
 - Run **one** instance. Duplicate events are skipped by an in-memory list of event IDs (`slack/dedupe.ts`), which a second instance wouldn't share.
 - A restart drops turns that were in flight. Fine at beta scale.
 - The container stores nothing. All state lives in the customer's Slack ([zero-copy state](/architecture/zero-copy-state/)), so it can be replaced at any time.
-- Any host that runs a container and keeps it awake works: Fly.io, Railway, Render, a VM, or the customer's AWS, GCP or Azure. Turn off scale-to-zero or sleep on idle.
+- Any host that runs a container and keeps it awake works: Fly.io, Railway, Render, a VM, or your company's AWS, GCP or Azure. Turn off scale-to-zero or sleep on idle.

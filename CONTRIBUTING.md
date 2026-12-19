@@ -2,6 +2,10 @@
 
 Thanks for wanting to help. Unison is a Slack app that gets a team to a decision without a meeting, and it is built by a small team, so a short note before you start saves us both time.
 
+## You don't have to write code
+
+Trying Unison and telling us how it went helps as much as a pull request. Use the **Feedback** form on the [new issue page](https://github.com/STACK-42/unison/issues/new/choose), even if you only watched the [demo](https://preunison.com/demo). A real decision your team got stuck on, described without names or private details, is also useful: it can become a row in `apps/bot/evals/judge.jsonl`, which is how we measure whether the judge gets better.
+
 ## Before you write code
 
 - **Small fixes** (typos, docs, an obvious bug): open a pull request directly.

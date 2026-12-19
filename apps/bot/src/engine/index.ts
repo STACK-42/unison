@@ -8,4 +8,4 @@ export {
   MIN_ANSWERS,
   MAX_CONSTRAINT_CHARS,
 } from "./interview.ts";
-export { synthesize, MAX_DECISION_CHARS, MAX_NOTES_CHARS, type Candidate } from "./synthesis.ts";
+export { judge, synthesize, MAX_DECISION_CHARS, MAX_NOTES_CHARS, type Candidate, type Verdict } from "./synthesis.ts";

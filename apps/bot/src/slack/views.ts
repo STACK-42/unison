@@ -88,6 +88,30 @@ export function decisionProposalBlocks(proposal: DecisionProposal): KnownBlock[]
   ];
 }
 
+export type DraftState = "drafting" | "failed" | "sent";
+
+/**
+ * The thread message that tracks synthesis. Until a proposal reaches the decider it carries a Try again button:
+ * if the server restarts mid-synthesis nothing else would restart it. State lives in Slack, so a retry is safe.
+ */
+export function draftBlocks(p: Pointer, d: DecisionMeta, state: DraftState): KnownBlock[] {
+  if (state === "sent") return [mrkdwn(`All ${d.participantIds.length} people have shared their constraints. I sent a proposed decision to <@${d.deciderId}> to approve.`)];
+  const text =
+    state === "drafting"
+      ? `All ${d.participantIds.length} people have shared their constraints. Drafting a decision…`
+      : "I couldn't draft a decision just now. Try again, or review the constraints and decide together.";
+  return [
+    mrkdwn(text),
+    {
+      type: "actions",
+      elements: [
+        { type: "button", action_id: "retry_synthesis", text: { type: "plain_text", text: "Try again" }, value: JSON.stringify({ channel: p.channel, briefTs: p.briefTs }) },
+      ],
+    },
+    context(`If no proposal reaches <@${d.deciderId}> in a few minutes, they can press Try again.`),
+  ];
+}
+
 /** The Receipt as posted in a decision-log channel: same record, no buttons, a link back to where it was decided. */
 export function logCopyBlocks(p: Pointer, d: DecisionMeta, shared: ConstraintMeta[], r: ReceiptMeta, permalink?: string): KnownBlock[] {
   const [record] = receiptBlocks(p, d, shared, r);

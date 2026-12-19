@@ -47,6 +47,9 @@ export function isLogChannelName(name: string | undefined): boolean {
   return name === "decisions" || (name.includes("decision") && name.includes("log"));
 }
 
+/** Only people listed in the decision may share a constraint or be interviewed. Checked where data is written, not just in the UI. */
+export const isParticipant = (d: DecisionMeta, userId: string) => d.participantIds.includes(userId);
+
 /** People who confirm "I can live with this": every participant except the decider, who approved it. */
 export const signersOf = (d: DecisionMeta) => d.participantIds.filter((id) => id !== d.deciderId);
 
