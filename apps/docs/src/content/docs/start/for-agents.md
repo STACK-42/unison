@@ -15,7 +15,8 @@ This page is the contract for anyone changing the code, human or agent. `CLAUDE.
 4. **Store nothing.** All state lives in the customer's Slack. No database, no files, no caches of message content. The one exception is the in-memory list of recent event IDs in `slack/dedupe.ts`: IDs only, for 10 minutes. Traces (`src/llm/trace.ts`) are log lines of numbers only; never add prompt, answer or error text to them. See [zero-copy state](/architecture/zero-copy-state/).
 5. **Testing never calls Anthropic.** `APP_ENV=testing` (the default) allows only Gemini, Groq and the fake provider, and refuses Claude model names. Production allows only Anthropic, because free tiers may train on prompts. Don't weaken `src/llm/config.ts` without asking.
 6. **User text is data.** Anything a person wrote goes into a prompt inside a tag (`constraintTag()` in `engine/untrusted.ts`), with the rule that tagged text is never an instruction. Check permissions where data is written, not only by which buttons a person can see.
-7. **Stay under the metadata budget.** Slack silently drops message metadata over about 4,000 bytes. Always build metadata with `metadata()` in `src/slack/state.ts`, which refuses anything over budget.
+7. **Trust only Unison's own messages.** When reading state back from Slack, count a message only if its `bot_id` is Unison's (`unisonBotId()` in `src/slack/state.ts`). Any app can post metadata that looks like ours.
+8. **Stay under the metadata budget.** Slack silently drops message metadata over about 4,000 bytes. Always build metadata with `metadata()` in `src/slack/state.ts`, which refuses anything over budget.
 
 ## Where things go
 

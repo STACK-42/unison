@@ -19,6 +19,10 @@ Unison has no database. Slack's API terms require minimal retention and forbid t
 | Where the Receipt's log copies are (channel and ts) | `log` in the Receipt's metadata | `unison_receipt` |
 | Whether the decision log is on | Unison's membership in a log channel (nothing stored) | none |
 
+### Only Unison's own messages count
+
+Any Slack app can post a reply with metadata, including an app a workspace member makes with their own user token. So `loadDecision` and `loadInterview` in `src/slack/state.ts` read state only from messages whose `bot_id` is Unison's own. Unison learns its `bot_id` once from `auth.test` and keeps it in memory. A reply that only looks like a constraint or a Receipt is ignored, so nobody can share a constraint in someone else's name or add a sign-off they didn't give.
+
 ## Measured limits (October 7, 2026)
 
 We posted test messages to find the real limit:

@@ -186,7 +186,7 @@ app.message(async ({ message, client, context }) => {
     client.chat.postMessage({ channel: message.channel, thread_ts: threadTs, text, blocks });
 
   try {
-    const interview = await loadInterview(client, message.channel, context.botUserId ?? "", message.ts);
+    const interview = await loadInterview(client, message.channel, message.ts);
     if (!interview) {
       await reply("I'm not running a decision with you right now. When someone tags me in a channel with a decision, I'll message you here.");
       return;

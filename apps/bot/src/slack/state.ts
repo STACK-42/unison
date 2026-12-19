@@ -83,14 +83,32 @@ export function metadata(eventType: string, payload: DecisionMeta | ConstraintMe
   return md;
 }
 
-const isUnison = (m: SlackMessage, botUserId: string) => Boolean(m.bot_id) || m.user === botUserId;
+// Only messages Unison itself posted count as state. Any app in the workspace (including one a member makes
+// with their own user token) can post a reply with metadata, so a message is trusted only if its bot_id is ours.
+const ownBotIds = new Map<string, Promise<string>>();
+export function unisonBotId(client: WebClient): Promise<string> {
+  const key = client.token ?? "";
+  let id = ownBotIds.get(key);
+  if (!id) {
+    id = client.auth.test().then((r) => {
+      if (!r.bot_id) throw new Error("auth.test returned no bot_id");
+      return r.bot_id;
+    });
+    id.catch(() => ownBotIds.delete(key));
+    ownBotIds.set(key, id);
+  }
+  return id;
+}
+
+const byUnison = (m: SlackMessage, botId: string) => m.bot_id === botId;
 
 export async function loadDecision(
   client: WebClient,
   p: Pointer,
 ): Promise<{ decision: DecisionMeta; shared: ConstraintMeta[]; receipt: { ts: string; meta: ReceiptMeta } | null } | null> {
   const res = await client.conversations.replies({ channel: p.channel, ts: p.briefTs, include_all_metadata: true, limit: 200 });
-  const messages = (res.messages ?? []) as SlackMessage[];
+  const botId = await unisonBotId(client);
+  const messages = ((res.messages ?? []) as SlackMessage[]).filter((m) => byUnison(m, botId));
   const root = messages.find((m) => m.ts === p.briefTs);
   if (root?.metadata?.event_type !== DECISION_EVENT) return null;
   const latest = new Map<string, ConstraintMeta>();
@@ -114,12 +132,12 @@ export async function loadDecision(
 export async function loadInterview(
   client: WebClient,
   dmChannel: string,
-  botUserId: string,
   currentTs: string,
 ): Promise<{ pointer: Pointer; transcript: Turn[] } | null> {
   const res = await client.conversations.history({ channel: dmChannel, limit: 100, include_all_metadata: true });
+  const botId = await unisonBotId(client);
   const newestFirst = (res.messages ?? []) as SlackMessage[];
-  const opener = newestFirst.find((m) => m.metadata?.event_type === INTERVIEW_EVENT && isUnison(m, botUserId));
+  const opener = newestFirst.find((m) => m.metadata?.event_type === INTERVIEW_EVENT && byUnison(m, botId));
   if (!opener?.ts) return null;
 
   const all: SlackMessage[] = [];
@@ -133,6 +151,6 @@ export async function loadInterview(
   const transcript: Turn[] = all
     .filter((m) => m.text && m.ts !== currentTs && (m.subtype === undefined || m.subtype === "bot_message"))
     .sort((a, b) => Number(a.ts) - Number(b.ts))
-    .map((m) => ({ from: isUnison(m, botUserId) ? "unison" : "participant", text: m.text! }));
+    .map((m) => ({ from: byUnison(m, botId) ? "unison" : "participant", text: m.text! }));
   return { pointer: opener.metadata!.event_payload as Pointer, transcript };
 }

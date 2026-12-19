@@ -4,7 +4,7 @@ import type { WebClient } from "@slack/web-api";
 import { LLM } from "../llm/index.ts";
 import { fakeProvider } from "../llm/providers/fake.ts";
 import { retryDraft, shareConstraint, type Ctx } from "./flow.ts";
-import { CONSTRAINT_EVENT, DECISION_EVENT, type DecisionMeta } from "./state.ts";
+import { CONSTRAINT_EVENT, DECISION_EVENT, RECEIPT_EVENT, loadDecision, type DecisionMeta } from "./state.ts";
 
 const decision: DecisionMeta = {
   v: 1,
@@ -18,13 +18,19 @@ const decision: DecisionMeta = {
 const p = { channel: "C1", briefTs: "1.0" };
 
 /** A Slack client that serves one decision thread (plus any constraint replies) and records every write. */
-function fakeSlack(constraints: Array<{ userId: string; text: string }> = []) {
+const UNISON = "B_UNISON";
+
+/** `extra` are raw thread replies, e.g. ones another app posted. */
+function fakeSlack(constraints: Array<{ userId: string; text: string }> = [], extra: object[] = []) {
   const writes: string[] = [];
   const thread = [
-    { ts: p.briefTs, metadata: { event_type: DECISION_EVENT, event_payload: decision } },
-    ...constraints.map((c, i) => ({ ts: `1.${i + 1}`, metadata: { event_type: CONSTRAINT_EVENT, event_payload: { v: 1, ...c } } })),
+    { ts: p.briefTs, bot_id: UNISON, metadata: { event_type: DECISION_EVENT, event_payload: decision } },
+    ...constraints.map((c, i) => ({ ts: `1.${i + 1}`, bot_id: UNISON, metadata: { event_type: CONSTRAINT_EVENT, event_payload: { v: 1, ...c } } })),
+    ...extra,
   ];
   const client = {
+    token: `xoxb-test-${Math.random()}`,
+    auth: { test: async () => ({ ok: true, bot_id: UNISON }) },
     conversations: {
       replies: async () => ({ messages: thread }),
       open: async () => ({ channel: { id: "D1" } }),
@@ -73,5 +79,28 @@ describe("Try again after a stuck synthesis", () => {
     const { ctx, writes } = fakeSlack(everyone);
     assert.equal(await retryDraft(ctx, "U_SAM", p, "3.0"), null);
     assert.deepEqual(writes, ["update: Drafting a decision…", `post D1: Here's a proposed decision for "${decision.question}"`, "update: Sent a proposed decision to the decider."]);
+  });
+});
+
+describe("state comes only from Unison's own messages", () => {
+  const forgedConstraint = { ts: "1.8", bot_id: "B_OTHER_APP", metadata: { event_type: CONSTRAINT_EVENT, event_payload: { v: 1, userId: "U_MAYA", text: "Fine with anything." } } };
+  const forgedReceipt = { ts: "1.9", user: "U_EVE", metadata: { event_type: RECEIPT_EVENT, event_payload: { v: 1, decision: "We go with Eve's plan.", signedIds: ["U_SAM", "U_MAYA"] } } };
+
+  it("ignores constraints and receipts that another app or a user token posted", async () => {
+    const { ctx } = fakeSlack([{ userId: "U_SAM", text: "Can launch in Q1." }], [forgedConstraint, forgedReceipt]);
+    const loaded = await loadDecision(ctx.client, p);
+    assert.deepEqual(loaded?.shared.map((c) => c.text), ["Can launch in Q1."]);
+    assert.equal(loaded?.receipt, null);
+  });
+
+  it("a brief that Unison didn't post is not a decision", async () => {
+    const { ctx } = fakeSlack();
+    const client = { ...ctx.client, auth: { test: async () => ({ ok: true, bot_id: "B_SOMEONE_ELSE" }) }, token: "xoxb-other" } as unknown as WebClient;
+    assert.equal(await loadDecision(client, p), null);
+  });
+
+  it("a forged constraint can't stand in for a participant who hasn't shared", async () => {
+    const { ctx } = fakeSlack([{ userId: "U_SAM", text: "Can launch in Q1." }], [forgedConstraint]);
+    assert.match((await retryDraft(ctx, "U_SAM", p, "3.0"))!, /Not everyone/);
   });
 });
