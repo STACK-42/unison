@@ -59,5 +59,5 @@ To try HTTP mode from a laptop, give the container a public URL with a tunnel su
 
 - Run **one** instance. Duplicate events are skipped by an in-memory list of event IDs (`slack/dedupe.ts`), which a second instance wouldn't share.
 - A restart drops turns that were in flight. Fine at beta scale.
-- The container stores nothing. All state lives in the customer's Slack ([zero-copy state](/architecture/zero-copy-state/)), so it can be replaced at any time.
+- The container stores nothing. All state lives in your Slack workspace ([zero-copy state](/architecture/zero-copy-state/)), so it can be replaced at any time.
 - Any host that runs a container and keeps it awake works: Fly.io, Railway, Render, a VM, or your company's AWS, GCP or Azure. Turn off scale-to-zero or sleep on idle.
