@@ -42,6 +42,16 @@ You have three options, from least effort to most:
 > [!IMPORTANT]
 > `APP_ENV` defaults to `testing`, which uses only the free Gemini and Groq tiers and refuses Claude. Free tiers may train on what you send them, so test with made-up conversations. For real team data, set `APP_ENV=production`, which uses only Anthropic.
 
+## Run it on a server
+
+For a team to use it every day, run the bot as a container on any host that stays awake. CI publishes the image from `main` to `ghcr.io/stack-42/unison-bot`. It serves Slack over HTTP on port 3000:
+
+```bash
+docker run --env-file .env -p 3000:3000 ghcr.io/stack-42/unison-bot:latest
+```
+
+You can also build it yourself with `docker build -t unison-bot apps/bot`. [Run the container](apps/docs/src/content/docs/start/container.md) covers the environment, pointing your Slack app at the server, and hosting notes.
+
 ## Tell us what you think
 
 We'd like to hear from anyone who tries it, even if you only watched the demo. Pick a form on the [new issue page](https://github.com/STACK-42/unison/issues/new/choose):
@@ -80,7 +90,7 @@ npm run dev          # live preview
 npm run build        # static site in dist/, plus /llms.txt for AI tools
 ```
 
-Every push to `main` and every pull request runs [CI](.github/workflows/ci.yml): the bot's typecheck and tests, the website build and the docs build. Changes under `apps/web` deploy to preunison.com through [deploy-web](.github/workflows/deploy-web.yml).
+Every push to `main` and every pull request runs [CI](.github/workflows/ci.yml): the bot's typecheck and tests, the website build and the docs build. [Bot image](.github/workflows/bot-image.yml) builds the bot's container on pull requests that touch `apps/bot`, and publishes it from `main`. Changes under `apps/web` deploy to preunison.com through [deploy-web](.github/workflows/deploy-web.yml).
 
 > [!CAUTION]
 > `npm run deploy` in `apps/web` publishes straight to the live site. Check with `npm run preview` first.

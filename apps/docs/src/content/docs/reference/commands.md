@@ -16,6 +16,7 @@ sidebar:
 | `npm run llm:try` | One live prompt and one extraction through the provider chain |
 | `npm run eval:judge` | Check the synthesis judge against `evals/judge.jsonl` and print a confusion matrix. Add `-- --tag attack` for one kind of row |
 | `npm run icon` | Re-render `assets/icon.png` from `assets/icon.html` (headless Chrome) |
+| `docker build -t unison-bot .` | Build the container image (HTTP mode). See [Run the container](/start/container/) |
 
 ## `apps/web` (preunison.com)
 
