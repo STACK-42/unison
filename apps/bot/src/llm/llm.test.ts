@@ -42,6 +42,31 @@ describe("testing guard", () => {
     assert.throws(() => loadLlmConfig({ APP_ENV: "production", LLM_PROVIDERS: "fake" }), /not allowed/);
   });
 
+  it("production falls back to a second Claude model, never to another provider", () => {
+    const chain = loadLlmConfig({ APP_ENV: "production", ANTHROPIC_API_KEY: "k" }).chain;
+    assert.deepEqual(chain.map((p) => `${p.name}/${p.model}`), ["anthropic/claude-opus-5-5", "anthropic/claude-sonnet-5-5"]);
+    const custom = loadLlmConfig({ APP_ENV: "production", ANTHROPIC_API_KEY: "k", ANTHROPIC_FALLBACK_MODEL: "claude-haiku-5-5" }).chain;
+    assert.equal(custom[1]!.model, "claude-haiku-5-5");
+    assert.equal(loadLlmConfig({ APP_ENV: "production", ANTHROPIC_API_KEY: "k", ANTHROPIC_FALLBACK_MODEL: "none" }).chain.length, 1);
+    assert.equal(loadLlmConfig({ APP_ENV: "production", ANTHROPIC_API_KEY: "k", ANTHROPIC_MODEL: "claude-sonnet-5-5" }).chain.length, 1);
+  });
+
+  it("a wrong first model still answers through the second", async () => {
+    const config = loadLlmConfig({ APP_ENV: "production", ANTHROPIC_API_KEY: "k", ANTHROPIC_MODEL: "claude-does-not-exist" });
+    assert.equal(config.chain[1]!.model, "claude-sonnet-5-5");
+    // Same chain shape, with providers that fail or answer by model name instead of calling Anthropic.
+    const byModel = (model: string): Provider => ({
+      name: "anthropic",
+      model,
+      complete: async () => {
+        if (model === "claude-does-not-exist") throw Object.assign(new Error("404 model not found"), { status: 404 });
+        return { text: "answered", provider: "anthropic", model, usage: { inputTokens: 1, outputTokens: 1 } };
+      },
+    });
+    const out = await new LLM(config.chain.map((p) => byModel(p.model)), () => {}).text(req);
+    assert.equal(out.model, "claude-sonnet-5-5");
+  });
+
   it("requires the Anthropic key in production", () => {
     assert.throws(() => loadLlmConfig({ APP_ENV: "production" }), /ANTHROPIC_API_KEY is required/);
   });

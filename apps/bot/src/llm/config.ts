@@ -37,6 +37,12 @@ const DEFAULT_MODEL: Record<ProviderName, string> = {
   fake: "fake-scripted",
 };
 
+/**
+ * Production's second chance: the same provider with another Claude model, so one model's outage doesn't stop the bot.
+ * Override with ANTHROPIC_FALLBACK_MODEL, or set it to "none" to turn it off.
+ */
+const DEFAULT_ANTHROPIC_FALLBACK = "claude-sonnet-5-5";
+
 const KEY_VAR: Record<ProviderName, string | null> = {
   anthropic: "ANTHROPIC_API_KEY",
   gemini: "GEMINI_API_KEY",
@@ -96,6 +102,10 @@ export function loadLlmConfig(env: Env = process.env): LlmConfig {
       continue;
     }
     chain.push({ name, model, apiKey, stepModels });
+    if (name === "anthropic") {
+      const fallback = env.ANTHROPIC_FALLBACK_MODEL ?? DEFAULT_ANTHROPIC_FALLBACK;
+      if (fallback !== "none" && fallback !== model) chain.push({ name, model: fallback, apiKey, stepModels: {} });
+    }
   }
 
   if (chain.length === 0) {
