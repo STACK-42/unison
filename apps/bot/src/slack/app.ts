@@ -3,7 +3,7 @@
 import { App, LogLevel, type BlockAction, type ButtonAction } from "@slack/bolt";
 import type { WebClient } from "@slack/web-api";
 import { createLLM, loadLlmConfig } from "../llm/index.ts";
-import { NOT_IN_DECISION, serial, shareConstraint, toBrief, type Ctx } from "./flow.ts";
+import { NOT_IN_DECISION, retryDraft, serial, shareConstraint, toBrief, type Ctx } from "./flow.ts";
 import { clip, draftBrief, MAX_CONSTRAINT_CHARS, MAX_QUESTION_CHARS, nextInterviewStep, openingMessage, MAX_DECISION_CHARS } from "../engine/index.ts";
 import {
   DECISION_EVENT,
@@ -240,6 +240,14 @@ app.action<BlockAction<ButtonAction>>("approve_constraint", async ({ ack, body, 
   if (body.channel?.id && body.message?.ts) {
     await client.chat.update({ channel: body.channel.id, ts: body.message.ts, text: `Shared with your approval: ${v.text}`, blocks: sharedCardBlocks(v.text) });
   }
+});
+
+// 4c. Try again on the "Drafting a decision…" message → the decider re-runs synthesis from the thread's state.
+app.action<BlockAction<ButtonAction>>("retry_synthesis", async ({ ack, body, action, client }) => {
+  await ack();
+  const p = JSON.parse(action.value ?? "{}") as Pointer;
+  const problem = await retryDraft(ctxFor(client), body.user.id, p, body.message?.ts);
+  if (problem) await client.chat.postEphemeral({ channel: p.channel, thread_ts: p.briefTs, user: body.user.id, text: problem });
 });
 
 // 4b. Edit → modal prefilled with the proposal; submitting shares the edited line.

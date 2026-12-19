@@ -4,7 +4,7 @@ import { summarize, type LLM, type Trace } from "../llm/index.ts";
 import { clip, MAX_CONSTRAINT_CHARS, synthesize } from "../engine/index.ts";
 import type { Brief } from "../engine/index.ts";
 import { CONSTRAINT_EVENT, DECISION_EVENT, isParticipant, loadDecision, metadata, type ConstraintMeta, type DecisionMeta, type Pointer } from "./state.ts";
-import { briefBlocks, decisionProposalBlocks, isComplete, type DecisionProposal } from "./views.ts";
+import { briefBlocks, decisionProposalBlocks, draftBlocks, isComplete, type DecisionProposal, type DraftState } from "./views.ts";
 
 export interface Ctx {
   client: WebClient;
@@ -55,19 +55,44 @@ export function shareConstraint(ctx: Ctx, userId: string, p: Pointer, rawText: s
       metadata: metadata(DECISION_EVENT, decision),
     });
     if (!wasComplete && isComplete(decision, after)) {
-      await client.chat.postMessage({
+      const status = await client.chat.postMessage({
         channel: p.channel,
         thread_ts: p.briefTs,
         text: `All ${decision.participantIds.length} people have shared their constraints. Drafting a decision…`,
+        blocks: draftBlocks(p, decision, "drafting"),
       });
-      await draftDecision(ctx, p, decision, after);
+      await draftDecision(ctx, p, decision, after, status.ts);
     }
     return true;
   });
 }
 
+/**
+ * The decider pressed Try again on the drafting message. Re-reads the thread and drafts again.
+ * Returns a message for the person if nothing was done.
+ */
+export function retryDraft(ctx: Ctx, userId: string, p: Pointer, statusTs: string | undefined): Promise<string | null> {
+  return serial(p.briefTs, async () => {
+    const loaded = await loadDecision(ctx.client, p);
+    if (!loaded) return "I can't find that decision any more.";
+    const { decision, shared, receipt } = loaded;
+    if (userId !== decision.deciderId) return `Only <@${decision.deciderId}>, the decider, can ask me to draft again.`;
+    if (receipt) return "This decision is already approved.";
+    if (!isComplete(decision, shared)) return "Not everyone has shared a constraint yet.";
+    await setDraftState(ctx, p, decision, statusTs, "drafting");
+    await draftDecision(ctx, p, decision, shared, statusTs);
+    return null;
+  });
+}
+
+async function setDraftState(ctx: Ctx, p: Pointer, decision: DecisionMeta, statusTs: string | undefined, state: DraftState) {
+  if (!statusTs) return;
+  const text = state === "sent" ? "Sent a proposed decision to the decider." : state === "failed" ? "I couldn't draft a decision just now." : "Drafting a decision…";
+  await ctx.client.chat.update({ channel: p.channel, ts: statusTs, text, blocks: draftBlocks(p, decision, state) }).catch((e) => console.warn("[slack] couldn't update the drafting message:", e));
+}
+
 /** Synthesizes a decision from the constraints and sends the proposal to the decider. */
-async function draftDecision(ctx: Ctx, p: Pointer, decision: DecisionMeta, shared: ConstraintMeta[]) {
+async function draftDecision(ctx: Ctx, p: Pointer, decision: DecisionMeta, shared: ConstraintMeta[], statusTs?: string) {
   const { client } = ctx;
   const traces: Trace[] = [];
   const llm = ctx.llm.child({ decision: p.briefTs, sink: (t) => traces.push(t) });
@@ -75,15 +100,16 @@ async function draftDecision(ctx: Ctx, p: Pointer, decision: DecisionMeta, share
     const brief = await toBrief(ctx, decision);
     const withNames = await Promise.all(shared.map(async (s) => ({ personId: s.userId, name: await ctx.nameOf(s.userId), text: s.text })));
     const [top] = await synthesize(llm, brief, withNames);
-    if (!top) return;
+    if (!top) throw new Error("no candidates");
     const proposal: DecisionProposal = { channel: p.channel, briefTs: p.briefTs, text: top.decision, notes: top.notes };
     const dm = (await client.conversations.open({ users: decision.deciderId })).channel?.id;
-    if (dm) {
-      await client.chat.postMessage({ channel: dm, text: `Here's a proposed decision for "${decision.question}"`, blocks: decisionProposalBlocks(proposal) });
-    }
+    if (!dm) throw new Error("couldn't open a DM with the decider");
+    await client.chat.postMessage({ channel: dm, text: `Here's a proposed decision for "${decision.question}"`, blocks: decisionProposalBlocks(proposal) });
+    await setDraftState(ctx, p, decision, statusTs, "sent");
   } catch (e) {
     console.error("[synthesis]", e);
-    await client.chat.postMessage({ channel: p.channel, thread_ts: p.briefTs, text: "I couldn't draft a decision just now. Please review the constraints and decide together." });
+    if (statusTs) await setDraftState(ctx, p, decision, statusTs, "failed");
+    else await client.chat.postMessage({ channel: p.channel, thread_ts: p.briefTs, text: "I couldn't draft a decision just now. Please review the constraints and decide together." });
   } finally {
     // Interview turns are traced one by one with the same decision= tag; sum those lines for the whole decision.
     if (traces.length) console.info(`[trace] synthesis for decision=${p.briefTs}:\n${summarize(traces)}`);
