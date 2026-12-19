@@ -149,6 +149,34 @@ function buildJudgePrompt(
   return { system, messages: [{ role: "user", content }] };
 }
 
+export interface Verdict {
+  /** What the judge said. */
+  met: boolean;
+  evidence: string;
+  /** What Unison counts: met, and the evidence passes grounded(). */
+  grounded: boolean;
+}
+
+/**
+ * Judges every decision against every constraint in one call. Returns verdicts[decision][constraint].
+ * A constraint counts as met only when the quoted evidence is really in the decision (see grounded()).
+ */
+export async function judge(llm: LLM, decisions: string[], constraints: Array<{ name: string; text: string }>): Promise<Verdict[][]> {
+  const { value } = await llm.object(judgeSchema(decisions.length, constraints.length), {
+    ...buildJudgePrompt(decisions, constraints),
+    maxTokens: 300 + 120 * decisions.length * constraints.length,
+  });
+  return decisions.map((decision, i) => {
+    // Line checks up by the constraint number the judge wrote, not by position: judges sometimes shuffle the order.
+    const checks = value.verdicts[i]!.checks;
+    return constraints.map((constraint, k) => {
+      const check = checks.find((c) => c.constraint === k + 1);
+      if (!check) return { met: false, evidence: "", grounded: false };
+      return { met: check.met, evidence: check.evidence, grounded: grounded(decision, constraint.text, check) };
+    });
+  });
+}
+
 export async function synthesize(llm: LLM, brief: Brief, constraints: SharedConstraint[]): Promise<Candidate[]> {
   // 1. Generate candidates. The writer does not score its own work.
   const prompt = buildSynthesisPrompt(brief, constraints);
@@ -156,19 +184,9 @@ export async function synthesize(llm: LLM, brief: Brief, constraints: SharedCons
   const decisions = value.candidates.map((c) => c.decision.trim());
 
   // 2. A separate call judges each candidate against each constraint, quoting its evidence.
-  const { value: judged } = await llm.object(judgeSchema(decisions.length, constraints.length), {
-    ...buildJudgePrompt(decisions, constraints),
-    maxTokens: 300 + 120 * decisions.length * constraints.length,
-  });
-
-  // 3. Score: a constraint counts as met only when the quoted evidence is really in the decision.
+  const verdicts = await judge(llm, decisions, constraints);
   const scored = decisions.map((decision, i) => {
-    // Line checks up by the constraint number the judge wrote, not by position: judges sometimes shuffle the order.
-    const checks = judged.verdicts[i]!.checks;
-    const satisfies = constraints.map((constraint, k) => {
-      const check = checks.find((c) => c.constraint === k + 1);
-      return check ? grounded(decision, constraint.text, check) : false;
-    });
+    const satisfies = verdicts[i]!.map((v) => v.grounded);
     return { decision, satisfies, score: satisfies.filter(Boolean).length };
   });
 
