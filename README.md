@@ -20,7 +20,7 @@ Someone tags `@Unison` in a channel with a question, like "Which pricing model d
 All of the state lives in your own Slack. Unison has no database.
 
 > [!NOTE]
-> Unison started as a startup and is now a source-available project that we keep building in public. It isn't hosted for you and isn't on the Slack Marketplace, so you run it yourself, in your own Slack workspace, with your own model keys.
+> Unison is a source-available project that we keep building in public. It isn't hosted for you and isn't on the Slack Marketplace, so you run it yourself, in your own Slack workspace, with your own model keys.
 
 ## Try it
 
