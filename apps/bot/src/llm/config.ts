@@ -1,3 +1,4 @@
+import type { Step } from "./trace.ts";
 import type { ProviderName } from "./types.ts";
 
 export type AppEnv = "testing" | "production";
@@ -6,7 +7,12 @@ export interface ProviderConfig {
   name: ProviderName;
   model: string;
   apiKey: string;
+  /** Per-step overrides, e.g. a smaller model for interview turns. Unset steps use `model`. */
+  stepModels: Partial<Record<Step, string>>;
 }
+
+/** Steps whose model can be set on its own, as <PROVIDER>_MODEL_<STEP> (ANTHROPIC_MODEL_INTERVIEW=...). */
+export const STEPS: readonly Step[] = ["brief", "interview", "candidates", "judge", "notes"];
 
 export interface LlmConfig {
   appEnv: AppEnv;
@@ -72,8 +78,15 @@ export function loadLlmConfig(env: Env = process.env): LlmConfig {
       );
     }
     const model = env[`${name.toUpperCase()}_MODEL`] ?? DEFAULT_MODEL[name];
-    if (appEnv === "testing" && looksAnthropic(model)) {
-      throw new Error(`Model "${model}" looks like an Anthropic model, which is not allowed when APP_ENV=testing.`);
+    const stepModels: Partial<Record<Step, string>> = {};
+    for (const step of STEPS) {
+      const m = env[`${name.toUpperCase()}_MODEL_${step.toUpperCase()}`];
+      if (m) stepModels[step] = m;
+    }
+    for (const m of [model, ...Object.values(stepModels)]) {
+      if (appEnv === "testing" && looksAnthropic(m)) {
+        throw new Error(`Model "${m}" looks like an Anthropic model, which is not allowed when APP_ENV=testing.`);
+      }
     }
     const keyVar = KEY_VAR[name];
     const apiKey = keyVar ? env[keyVar] ?? "" : "";
@@ -82,7 +95,7 @@ export function loadLlmConfig(env: Env = process.env): LlmConfig {
       skipped.push(name);
       continue;
     }
-    chain.push({ name, model, apiKey });
+    chain.push({ name, model, apiKey, stepModels });
   }
 
   if (chain.length === 0) {

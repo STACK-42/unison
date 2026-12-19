@@ -135,3 +135,23 @@ describe("traces", () => {
     assert.match(summarize([t("anthropic", "claude-opus-5-5")]), /judge +1 calls +1000000 in[\s\S]*total[\s\S]*≈ \$6\.0000/);
   });
 });
+
+describe("per-step models", () => {
+  it("reads <PROVIDER>_MODEL_<STEP> and leaves other steps on the main model", () => {
+    const config = loadLlmConfig({ APP_ENV: "production", ANTHROPIC_API_KEY: "k", ANTHROPIC_MODEL_INTERVIEW: "claude-haiku-5-5" });
+    assert.equal(config.chain[0]!.model, "claude-opus-5-5");
+    assert.deepEqual(config.chain[0]!.stepModels, { interview: "claude-haiku-5-5" });
+  });
+
+  it("testing refuses an Anthropic model set for one step", () => {
+    assert.throws(() => loadLlmConfig({ APP_ENV: "testing", GEMINI_API_KEY: "k", GEMINI_MODEL_JUDGE: "claude-opus-5-5" }), /looks like an Anthropic model/);
+  });
+
+  it("sends a step to its own model, and traces the model that answered", async () => {
+    const traces: Trace[] = [];
+    const llm = createLLM(loadLlmConfig({ APP_ENV: "testing", LLM_PROVIDERS: "fake", FAKE_MODEL_JUDGE: "fake-small" }), () => {}, [(t) => traces.push(t)]);
+    await llm.text({ ...req, step: "judge" });
+    await llm.text({ ...req, step: "interview" });
+    assert.deepEqual(traces.map((t) => [t.step, t.model]), [["judge", "fake-small"], ["interview", "fake-scripted"]]);
+  });
+});

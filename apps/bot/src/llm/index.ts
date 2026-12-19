@@ -3,7 +3,7 @@ import { loadLlmConfig, type LlmConfig, type ProviderConfig } from "./config.ts"
 import { anthropicProvider } from "./providers/anthropic.ts";
 import { fakeProvider } from "./providers/fake.ts";
 import { openAICompatibleProvider } from "./providers/openai-compatible.ts";
-import { formatTrace, type Trace, type TraceSink } from "./trace.ts";
+import { formatTrace, type Step, type Trace, type TraceSink } from "./trace.ts";
 import type { Completion, CompletionRequest, Provider } from "./types.ts";
 
 export type { ChatMessage, Completion, CompletionRequest, Provider, ProviderName } from "./types.ts";
@@ -64,7 +64,7 @@ export class LLM {
         const t: Trace = {
           step: req.step ?? "other",
           provider: provider.name,
-          model: provider.model,
+          model: completion?.model ?? provider.model,
           ms: Math.round(performance.now() - started),
           inputTokens: completion?.usage.inputTokens ?? 0,
           outputTokens: completion?.usage.outputTokens ?? 0,
@@ -91,16 +91,24 @@ export class LLM {
   }
 }
 
-function build(p: ProviderConfig): Provider {
+function one(p: ProviderConfig, model: string): Provider {
   switch (p.name) {
     case "anthropic":
-      return anthropicProvider(p);
+      return anthropicProvider({ model, apiKey: p.apiKey });
     case "gemini":
     case "groq":
-      return openAICompatibleProvider({ name: p.name, model: p.model, apiKey: p.apiKey });
+      return openAICompatibleProvider({ name: p.name, model, apiKey: p.apiKey });
     case "fake":
-      return fakeProvider();
+      return fakeProvider(undefined, model);
   }
+}
+
+/** One provider entry in the chain; a request goes to its step's model if one is set (see STEPS in config.ts). */
+function build(p: ProviderConfig): Provider {
+  const base = one(p, p.model);
+  const byStep = new Map<Step, Provider>(Object.entries(p.stepModels).map(([step, model]) => [step as Step, one(p, model!)]));
+  if (!byStep.size) return base;
+  return { name: base.name, model: base.model, complete: (req) => (byStep.get(req.step ?? "other") ?? base).complete(req) };
 }
 
 /** Builds the provider chain from config. Traces go to the log, one line per call, unless `traces` says otherwise. */
