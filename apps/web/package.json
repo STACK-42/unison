@@ -11,7 +11,7 @@
     "og": "\"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --window-size=1200,630 --virtual-time-budget=8000 --screenshot=\"$PWD/public/og.png\" \"file://$PWD/og/og.html\""
   },
   "dependencies": {
-    "astro": "^7.3.5"
+    "astro": "^7.4.7"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261005.1",
