@@ -161,15 +161,34 @@ export interface Verdict {
  * Judges every decision against every constraint in one call. Returns verdicts[decision][constraint].
  * A constraint counts as met only when the quoted evidence is really in the decision (see grounded()).
  */
-export async function judge(llm: LLM, decisions: string[], constraints: Array<{ name: string; text: string }>): Promise<Verdict[][]> {
+/** A random order of 0..n-1 (Fisher-Yates). `random` is injectable so tests can fix the order. */
+export function shuffledOrder(n: number, random: () => number = Math.random): number[] {
+  const order = Array.from({ length: n }, (_, i) => i);
+  for (let i = n - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [order[i], order[j]] = [order[j]!, order[i]!];
+  }
+  return order;
+}
+
+export async function judge(
+  llm: LLM,
+  decisions: string[],
+  constraints: Array<{ name: string; text: string }>,
+  random: () => number = Math.random,
+): Promise<Verdict[][]> {
+  // Models favour what comes first in a list, so the judge sees the candidates in a random order.
+  // order[j] is the candidate shown at position j; position[i] is where candidate i was shown.
+  const order = shuffledOrder(decisions.length, random);
+  const position = new Map(order.map((candidate, j) => [candidate, j]));
   const { value } = await llm.object(judgeSchema(decisions.length, constraints.length), {
-    ...buildJudgePrompt(decisions, constraints),
+    ...buildJudgePrompt(order.map((i) => decisions[i]!), constraints),
     maxTokens: 300 + 120 * decisions.length * constraints.length,
     step: "judge",
   });
   return decisions.map((decision, i) => {
     // Line checks up by the constraint number the judge wrote, not by position: judges sometimes shuffle the order.
-    const checks = value.verdicts[i]!.checks;
+    const checks = value.verdicts[position.get(i)!]!.checks;
     return constraints.map((constraint, k) => {
       const check = checks.find((c) => c.constraint === k + 1);
       if (!check) return { met: false, evidence: "", grounded: false };

@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { LLM } from "../llm/index.ts";
 import { fakeProvider } from "../llm/providers/fake.ts";
 import type { CompletionRequest } from "../llm/index.ts";
-import { grounded, synthesize, MAX_NOTES_CHARS } from "./synthesis.ts";
+import { grounded, judge, shuffledOrder, synthesize, MAX_NOTES_CHARS } from "./synthesis.ts";
 import { constraintTag } from "./untrusted.ts";
 import type { Brief } from "./types.ts";
 
@@ -36,6 +36,10 @@ const unmet = (evidence = "not addressed"): Check => ({ met: false, evidence });
 
 const numbered = (checks: Check[]) => checks.map((c, i) => ({ constraint: i + 1, ...c }));
 
+/** The decisions in the order the judge was shown them (the judge prompt lists them after "Decisions:"). */
+const shownDecisions = (req: CompletionRequest) =>
+  req.messages[0]!.content.split("Decisions:\n")[1]!.split("\n").map((line) => line.replace(/^\d+\. /, ""));
+
 /** A scripted model that answers each kind of call: writer, judge, notes. */
 function scripted(answers: { candidates: string[]; verdicts: Check[][]; notes?: string }) {
   const calls: string[] = [];
@@ -44,7 +48,9 @@ function scripted(answers: { candidates: string[]; verdicts: Check[][]; notes?: 
       fakeProvider((req: CompletionRequest) => {
         if (req.system?.includes("strict reviewer")) {
           calls.push("judge");
-          return JSON.stringify({ verdicts: answers.verdicts.map((checks) => ({ checks: numbered(checks) })) });
+          // Answer by decision text, like a real judge, so the shuffled order doesn't matter.
+          const verdicts = shownDecisions(req).map((d) => answers.verdicts[answers.candidates.indexOf(d)]!);
+          return JSON.stringify({ verdicts: verdicts.map((checks) => ({ checks: numbered(checks) })) });
         }
         if (req.messages.some((m) => m.role === "assistant")) {
           calls.push("notes");
@@ -147,6 +153,32 @@ describe("synthesis", () => {
     const { llm } = scripted({ candidates: ["Defer all decisions to 2028."], verdicts: [[unmet(), unmet()]] });
     const [top] = await synthesize(llm, brief, constraints);
     assert.match(top!.notes, /2 constraints? unmet/);
+  });
+});
+
+describe("judge order", () => {
+  it("shuffles the candidates for the judge and maps the verdicts back", async () => {
+    const decisions = ["Choose A with two engineers.", "Choose B with two engineers.", "Choose C with two engineers."];
+    let shown: string[] = [];
+    const llm = new LLM(
+      [
+        fakeProvider((req) => {
+          shown = shownDecisions(req);
+          // Only "Choose C" meets the constraint, wherever it was shown.
+          return JSON.stringify({ verdicts: shown.map((d) => ({ checks: numbered([d.startsWith("Choose C") ? met("two engineers") : unmet()]) })) });
+        }),
+      ],
+      () => {},
+    );
+    const constraint = [{ name: "Ahmed", text: "Needs two engineers." }];
+    const fixed = () => 0; // with random() = 0 the judge is shown B, C, A
+    const verdicts = await judge(llm, decisions, constraint, fixed);
+    assert.deepEqual(shown, [decisions[1], decisions[2], decisions[0]]);
+    assert.deepEqual(verdicts.map((v) => v[0]!.grounded), [false, false, true]);
+  });
+
+  it("shuffledOrder is a permutation", () => {
+    for (let n = 0; n < 6; n++) assert.deepEqual([...shuffledOrder(n)].sort(), Array.from({ length: n }, (_, i) => i));
   });
 });
 
