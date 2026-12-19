@@ -32,6 +32,6 @@ hero:
 | Decider approval and Decision Receipt | Working |
 | "I can live with this" sign-offs | Working |
 | `#decisions` log channel | Working (invite @Unison to turn it on) |
-| HTTP mode for production, with duplicate protection | Built, not deployed yet |
+| HTTP mode for production, with duplicate protection | Built, and shipped as a Docker image. Not hosted by us yet |
 
 These docs live in `apps/docs/src/content/docs/` as Markdown. Change a page in the same commit as the behavior it describes.
