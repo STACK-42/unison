@@ -3,6 +3,8 @@ name: Deploy website
 # Deploys apps/web to preunison.com (Cloudflare Pages project unison-web).
 # Needs repo secret CLOUDFLARE_API_TOKEN and repo variable CLOUDFLARE_ACCOUNT_ID;
 # without the variable the job is skipped, so pushes never fail on a missing setup.
+# Repo variable TURNSTILE_SITE_KEY turns on the waitlist's bot check (its secret is the
+# Pages secret TURNSTILE_SECRET); without it the form builds with no widget.
 on:
   push:
     branches: [main]
@@ -36,6 +38,8 @@ jobs:
       - run: npm ci
       - run: npx tsc -p functions/tsconfig.json
       - run: npm run build
+        env:
+          PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
       - run: npx wrangler pages deploy --branch main
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

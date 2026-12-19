@@ -1,5 +1,9 @@
 ---
 import Octo from "./Octo.astro";
+
+// Turnstile (Cloudflare's bot check) guards the waitlist when the build has a site key.
+// The key is public; the matching secret lives in the Pages project as TURNSTILE_SECRET.
+const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
 ---
 
 <div class="waitlist">
@@ -15,7 +19,13 @@ import Octo from "./Octo.astro";
         Website <input type="text" name="website" tabindex="-1" autocomplete="off" />
       </label>
     </div>
+    {siteKey && (
+      <div class="cf-turnstile" data-sitekey={siteKey} data-theme="dark" data-appearance="interaction-only"></div>
+    )}
     <button class="btn btn-coral" type="submit">Join the waitlist</button>
+    {siteKey && (
+      <noscript><p class="status">Turn on JavaScript to join, or email hello@preunison.com.</p></noscript>
+    )}
     <p class="status" role="status" aria-live="polite"></p>
   </form>
 
@@ -24,6 +34,8 @@ import Octo from "./Octo.astro";
     <p class="h3">You're in. We'll message you when Unison is ready for your Slack.</p>
   </div>
 </div>
+
+{siteKey && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
 
 <style>
   .waitlist {
@@ -97,6 +109,8 @@ import Octo from "./Octo.astro";
     } catch (err) {
       status.textContent = err instanceof Error ? err.message : "Something went wrong.";
       octo.dataset.eyes = "side";
+      // A Turnstile token works once; get a fresh one for the next try.
+      (window as { turnstile?: { reset(): void } }).turnstile?.reset();
     } finally {
       button.disabled = false;
     }
