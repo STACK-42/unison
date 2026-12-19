@@ -343,7 +343,14 @@ const rounds = [
 </Base>
 
 <style>
-  .hero { padding-top: 72px; padding-bottom: 96px; overflow: hidden; }
+  /* Fill the first screen (minus the sticky header) so the next section never peeks in on load. */
+  .hero {
+    padding-top: 56px; padding-bottom: 72px; overflow: hidden;
+    min-height: calc(100vh - var(--header-h));
+    min-height: calc(100svh - var(--header-h));
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .hero > .wrap { width: 100%; }
   .hero-grid { display: grid; gap: 48px; align-items: center; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); }
   .tag { color: var(--coral); font-weight: 700; }
   .actions { display: flex; flex-wrap: wrap; gap: 12px; }
