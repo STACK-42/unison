@@ -6,7 +6,7 @@ name: Deploy website
 on:
   push:
     branches: [main]
-    paths: ["apps/web/**", ".github/workflows/deploy-web.yml"]
+    paths: ["apps/web/**", "apps/bot/manifest.json", ".github/workflows/deploy-web.yml"]
   workflow_dispatch:
 
 concurrency:
