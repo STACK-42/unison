@@ -22,12 +22,14 @@ const { eyes = "open", class: className, id } = Astro.props;
       <span class="eye arc"><span></span></span>
     </span>
   </span>
+  <!-- Each arm starts .08em inside the head (see margin-top and transform-origin), so the
+       rotated outer arms never poke a square corner out past the head curve. -->
   <span class="arms">
-    <span style="height:.3em;transform:rotate(26deg);transform-origin:top right"></span>
-    <span style="height:.36em;transform:rotate(9deg);transform-origin:top"></span>
-    <span style="height:.33em"></span>
-    <span style="height:.36em;transform:rotate(-9deg);transform-origin:top"></span>
-    <span style="height:.3em;transform:rotate(-26deg);transform-origin:top left"></span>
+    <span style="height:.38em;transform:rotate(26deg);transform-origin:right .08em"></span>
+    <span style="height:.44em;transform:rotate(9deg);transform-origin:50% .08em"></span>
+    <span style="height:.41em"></span>
+    <span style="height:.44em;transform:rotate(-9deg);transform-origin:50% .08em"></span>
+    <span style="height:.38em;transform:rotate(-26deg);transform-origin:left .08em"></span>
   </span>
 </span>
 
@@ -56,6 +58,6 @@ const { eyes = "open", class: className, id } = Astro.props;
   [data-eyes="happy"] .arc { display: flex; }
   [data-eyes="side"] .ball { justify-content: flex-end; padding: 0 0.015em; }
 
-  .arms { display: flex; justify-content: center; gap: 0.03em; margin-top: -0.03em; width: 0.8em; }
+  .arms { display: flex; justify-content: center; gap: 0.03em; margin-top: -0.11em; width: 0.8em; }
   .arms > span { display: block; width: 0.115em; background: currentColor; border-radius: 0 0 0.06em 0.06em; }
 </style>
