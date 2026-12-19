@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { z } from "zod";
 import { loadLlmConfig } from "./config.ts";
-import { LLM, createLLM } from "./index.ts";
+import { LLM, createLLM, estimateCost, summarize, type Trace } from "./index.ts";
 import { fakeProvider } from "./providers/fake.ts";
 import type { Provider } from "./types.ts";
 
@@ -81,5 +81,57 @@ describe("createLLM", () => {
     const out = await llm.text(req);
     assert.equal(out.provider, "fake");
     assert.match(out.text, /fake reply to: Hi/);
+  });
+});
+
+describe("traces", () => {
+  const tokens = (text: string): Provider => ({
+    name: "anthropic",
+    model: "claude-opus-5-5",
+    complete: async () => ({ text, provider: "anthropic", model: "claude-opus-5-5", usage: { inputTokens: 1000, outputTokens: 200 } }),
+  });
+
+  it("records one line per call with step, tokens and outcome, and no text", async () => {
+    const traces: Trace[] = [];
+    const schema = z.object({ ok: z.boolean() });
+    const llm = new LLM([tokens("not json"), tokens('{"ok":true}')], () => {}, [(t) => traces.push(t)]);
+    await llm.object(schema, { ...req, step: "judge" });
+
+    assert.equal(traces.length, 2);
+    assert.deepEqual(
+      traces.map((t) => [t.step, t.outcome, t.fallback, t.inputTokens, t.outputTokens]),
+      [
+        ["judge", "schema", false, 1000, 200],
+        ["judge", "ok", true, 1000, 200],
+      ],
+    );
+    const keys = new Set(traces.flatMap((t) => Object.keys(t)));
+    assert.deepEqual([...keys].sort(), ["fallback", "inputTokens", "model", "ms", "outcome", "outputTokens", "provider", "step"]);
+    assert.doesNotMatch(JSON.stringify(traces), /facilitator|not json/);
+  });
+
+  it("child() tags traces with the decision and adds a sink", async () => {
+    const all: Trace[] = [];
+    const mine: Trace[] = [];
+    const llm = new LLM([fakeProvider()], () => {}, [(t) => all.push(t)]).child({ decision: "1.0", sink: (t) => mine.push(t) });
+    await llm.text(req);
+    assert.equal(all[0]!.decision, "1.0");
+    assert.equal(mine.length, 1);
+  });
+
+  it("an HTTP failure is a category, not the error text", async () => {
+    const traces: Trace[] = [];
+    const llm = new LLM([failing("gemini", "gemini HTTP 429: secret prompt echo"), fakeProvider()], () => {}, [(t) => traces.push(t)]);
+    await llm.text(req);
+    assert.equal(traces[0]!.outcome, "http");
+    assert.doesNotMatch(JSON.stringify(traces), /secret/);
+  });
+
+  it("estimates cost from Anthropic prices and counts free tiers as zero", () => {
+    const t = (provider: Trace["provider"], model: string): Trace => ({ step: "judge", provider, model, ms: 1, inputTokens: 1_000_000, outputTokens: 100_000, outcome: "ok", fallback: false });
+    assert.equal(estimateCost([t("anthropic", "claude-opus-5-5")]), 6); // $4 + $2
+    assert.equal(estimateCost([t("gemini", "gemini-3.5-flash-lite")]), 0);
+    assert.equal(estimateCost([t("anthropic", "claude-unknown")]), null);
+    assert.match(summarize([t("anthropic", "claude-opus-5-5")]), /judge +1 calls +1000000 in[\s\S]*total[\s\S]*≈ \$6\.0000/);
   });
 });

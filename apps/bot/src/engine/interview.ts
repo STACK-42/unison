@@ -93,7 +93,7 @@ export function buildInterviewPrompt(input: InterviewInput, mode: PromptMode): O
   for (const turn of transcript) {
     messages.push({ role: turn.from === "unison" ? "assistant" : "user", content: turn.text });
   }
-  return { system: lines.join("\n"), messages, maxTokens: 400 };
+  return { system: lines.join("\n"), messages, maxTokens: 400, step: "interview" };
 }
 
 export async function nextInterviewStep(llm: LLM, input: InterviewInput): Promise<InterviewStep> {

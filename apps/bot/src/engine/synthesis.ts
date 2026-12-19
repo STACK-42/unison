@@ -165,6 +165,7 @@ export async function judge(llm: LLM, decisions: string[], constraints: Array<{ 
   const { value } = await llm.object(judgeSchema(decisions.length, constraints.length), {
     ...buildJudgePrompt(decisions, constraints),
     maxTokens: 300 + 120 * decisions.length * constraints.length,
+    step: "judge",
   });
   return decisions.map((decision, i) => {
     // Line checks up by the constraint number the judge wrote, not by position: judges sometimes shuffle the order.
@@ -180,7 +181,7 @@ export async function judge(llm: LLM, decisions: string[], constraints: Array<{ 
 export async function synthesize(llm: LLM, brief: Brief, constraints: SharedConstraint[]): Promise<Candidate[]> {
   // 1. Generate candidates. The writer does not score its own work.
   const prompt = buildSynthesisPrompt(brief, constraints);
-  const { value } = await llm.object(CandidatesSchema, { ...prompt, maxTokens: 800 });
+  const { value } = await llm.object(CandidatesSchema, { ...prompt, maxTokens: 800, step: "candidates" });
   const decisions = value.candidates.map((c) => c.decision.trim());
 
   // 2. A separate call judges each candidate against each constraint, quoting its evidence.
@@ -218,6 +219,7 @@ export async function synthesize(llm: LLM, brief: Brief, constraints: SharedCons
         },
       ],
       maxTokens: 150,
+      step: "notes",
     });
     notes = notesValue.notes;
   }

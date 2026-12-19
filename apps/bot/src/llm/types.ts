@@ -1,3 +1,5 @@
+import type { Step } from "./trace.ts";
+
 export type ProviderName = "anthropic" | "gemini" | "groq" | "fake";
 
 export interface ChatMessage {
@@ -11,6 +13,8 @@ export interface CompletionRequest {
   /** When set, the provider must return JSON matching this JSON Schema. */
   jsonSchema?: Record<string, unknown>;
   maxTokens?: number;
+  /** Which engine step is calling, for traces and per-step model choice. */
+  step?: Step;
 }
 
 export interface Completion {

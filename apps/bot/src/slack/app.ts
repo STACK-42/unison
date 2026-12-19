@@ -208,7 +208,7 @@ app.message(async ({ message, client, context }) => {
     }
 
     await client.assistant.threads.setStatus({ channel_id: message.channel, thread_ts: threadTs, status: "is thinking…" }).catch(() => {});
-    const step = await nextInterviewStep(llm, {
+    const step = await nextInterviewStep(llm.child({ decision: interview.pointer.briefTs }), {
       brief: await toBrief(ctxFor(client), decision),
       personId: message.user,
       name: await nameOf(client, message.user),
