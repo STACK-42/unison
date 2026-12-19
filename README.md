@@ -61,7 +61,7 @@ Unison runs as one container that you host, with your own Slack app and your own
 
    [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/STACK-42/unison)
 
-Then add Unison to a channel and tag it with a question. [Self-host Unison](apps/docs/src/content/docs/start/self-host.md) has every step, Fly.io, HTTP mode and all the settings.
+The same steps are on [preunison.com](https://preunison.com/#setup). Then add Unison to a channel and tag it with a question. [Self-host Unison](apps/docs/src/content/docs/start/self-host.md) has every step, Fly.io, HTTP mode and all the settings.
 
 ## Tell us what you think
 
@@ -108,7 +108,7 @@ Every push to `main` and every pull request runs [CI](.github/workflows/ci.yml):
 
 ## License
 
-Unison is source available under the [Functional Source License (FSL-1.1-ALv2)](LICENSE.md). You may use, change and self-host it for any purpose, including inside your company, except offering it to others as a competing commercial product or service. Two years after each version is released, that version also becomes available under the Apache License 2.0.
+Unison is source available under the [Functional Source License (FSL-1.1-ALv2)](LICENSE.md). In plain words: it's free to self-host and change for your own teams, including at work. You may not sell it, or offer it to others as a competing commercial product or hosted service. Two years after each version is released, that version also becomes available under the Apache License 2.0.
 
 ## Contact
 

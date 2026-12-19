@@ -33,14 +33,15 @@ There is no test suite yet. Verify changes with `npm run preview` and a browser.
 
 How it fits together:
 
-- `src/pages/*.astro` are the routes: `/`, `/demo`, `/privacy`, `/support`, `404`.
+- `src/pages/*.astro` are the routes: `/`, `/demo`, `/privacy`, `/support`, `404`. The home page presents Unison as free to self-host: `#free` sums up the license in plain words (use it for your own teams, at work too; don't sell it or run it as a paid service for others), and `#setup` (`src/components/SelfHost.astro`) has the three self-host steps. Old `#waitlist` and `#pricing` links still land there.
 - `src/pages/demo.astro` is the interactive YC demo (ported from `Unison Live Demo (Copy) (1).html`, restyled to the brand). Teammates and Unison replies are scripted; there is no live AI. `/demo?autoplay` plays hands-free (no on-page button for it) and `&speed=N` (max 20) speeds it up. Nine in the hub shows the mood (listening, thinking while resolving, happy when signed).
 - `build.format: "file"` makes `/privacy` serve without a trailing-slash redirect.
-- `functions/api/waitlist.ts` is `POST /api/waitlist`. It stores signups in the KV binding `WAITLIST` (key `signup:<email>`). It handles both JSON (from the page script) and a plain form post (the no-JS fallback redirects to `/?joined=1#waitlist`), and has a honeypot field named `website`. The production KV namespace id is in `wrangler.toml`; read signups with `npx wrangler kv key list --binding WAITLIST --remote`.
+- The waitlist is closed and no page posts to it any more. `functions/api/waitlist.ts` (`POST /api/waitlist`) stays so old signups in KV remain readable and the function's type check keeps running. It stores signups in the KV binding `WAITLIST` (key `signup:<email>`). It handles both JSON (from the page script) and a plain form post (the no-JS fallback redirects to `/?joined=1#waitlist`), and has a honeypot field named `website`. The production KV namespace id is in `wrangler.toml`; read signups with `npx wrangler kv key list --binding WAITLIST --remote`.
 - `src/components/Octo.astro` is **Nine**, the mascot. It's sized in `em` and tinted with `color`. All four eye states (`open`, `side`, `closed`, `happy`) are rendered, and CSS shows the one in `data-eyes`, so scripts change mood by setting `el.dataset.eyes`.
 - `public/og.png` is the 1200×630 link-preview image. It's generated from `og/og.html` (plain HTML using the brand fonts) by `npm run og`, which uses headless Chrome. Edit the HTML and rerun; don't edit the PNG by hand.
 - Contact address used across the site is `hello@preunison.com` (needs Cloudflare Email Routing).
-- `src/pages/privacy.astro` is plain-language and pre-launch. It needs legal review before the Marketplace submission.
+- `SelfHost.astro` imports `apps/bot/manifest.json` and builds the "Create the Slack app" link at build time, so the site's link always matches the bot (`deploy-web.yml` also runs when the manifest changes).
+- `src/pages/privacy.astro` is plain-language: self-hosters' data never reaches us, and the site holds only old waitlist emails. It needs legal review before any hosted offering or Marketplace listing.
 
 ## Bot (`apps/bot`)
 
