@@ -5,7 +5,9 @@ sidebar:
   order: 0
 ---
 
-Nobody hosts Unison for you. You run your own copy: your Slack app, your model key, your server. Unison keeps all of its state in your Slack messages, so there is no database to set up.
+import { LinkButton } from "@astrojs/starlight/components";
+
+There's no hosted version of Unison, so you run it yourself. You create a Slack app in your own workspace and run Unison on your laptop or a server, with your own Anthropic key. It keeps everything in your Slack messages, so you don't need a database.
 
 You need:
 
@@ -22,7 +24,7 @@ Unison is free to self-host under the [FSL-1.1-ALv2 license](https://github.com/
 3. Open **Basic Information** and scroll to **App-Level Tokens**. Click **Generate Token and Scopes**, give it any name, add the scope `connections:write` and click **Generate**. Copy the token. It starts with `xapp-`.
 4. Still in **Basic Information**, scroll to **Display Information** and upload the icon as the **App icon**, then click **Save Changes**.
 
-   <a href="/unison-icon.png" download="unison-icon.png">Download the Unison icon (PNG, 1024×1024)</a>
+   <LinkButton href="/unison-icon.png" download="unison-icon.png" icon="download" iconPlacement="start" variant="secondary">Download the icon</LinkButton>
 
    Slack doesn't let a manifest set the icon, so this is the one step you do by hand. Without it, Unison shows up in Slack with a blank default icon.
 

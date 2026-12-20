@@ -16,7 +16,7 @@ sidebar:
 | `npm run llm:try` | One live prompt and one extraction through the provider chain |
 | `npm run eval:judge` | Check the synthesis judge against `evals/judge.jsonl` and print a confusion matrix. Add `-- --tag attack` for one kind of row |
 | `npm run icon` | Re-render `assets/icon.png` from `assets/icon.html` (headless Chrome) |
-| `npm run slack:link` | Print the one-click "Create the Slack app" link for `manifest.json`. Paste it into the README and `start/self-host.md` after editing the manifest |
+| `npm run slack:link` | Print the one-click "Create the Slack app" link for `manifest.json`. Paste it into the README and `start/self-host.mdx` after editing the manifest |
 | `docker build -t unison-bot .` | Build the container image (Socket Mode by default). See [Self-host Unison](/start/self-host/) |
 
 ## `apps/web` (preunison.com)

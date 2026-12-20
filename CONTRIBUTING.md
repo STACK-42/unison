@@ -34,7 +34,7 @@ cp ../../.env.example ../../.env   # add free Gemini/Groq keys
 npm test
 ```
 
-No Slack app is needed to try it. `npm run sim` plays a private interview in your terminal. To run the real app, follow the [quickstart](apps/docs/src/content/docs/start/quickstart.md).
+No Slack app is needed to try it. `npm run sim` plays a private interview in your terminal. To run the real app, follow the [quickstart](apps/docs/src/content/docs/start/quickstart.mdx).
 
 Never commit `.env` or any key.
 

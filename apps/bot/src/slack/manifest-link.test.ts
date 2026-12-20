@@ -16,7 +16,7 @@ describe("manifest link", () => {
 
   it("matches the link in the README and the self-host docs (run `npm run slack:link` after editing manifest.json)", () => {
     const link = manifestLink();
-    for (const path of ["README.md", "apps/docs/src/content/docs/start/self-host.md"]) {
+    for (const path of ["README.md", "apps/docs/src/content/docs/start/self-host.mdx"]) {
       assert.ok(repoFile(path).includes(link), `${path} has a stale "Create the Slack app" link`);
     }
   });

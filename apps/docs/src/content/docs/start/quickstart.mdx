@@ -5,6 +5,8 @@ sidebar:
   order: 1
 ---
 
+import { LinkButton } from "@astrojs/starlight/components";
+
 You need Node 24 or newer (it runs TypeScript directly, there is no build step), a Slack developer sandbox, and free keys for Gemini and Groq.
 
 ## 1. Install
@@ -33,7 +35,9 @@ Leave `APP_ENV=testing`. In testing, Unison refuses to call Anthropic, so develo
 2. At [api.slack.com/apps](https://api.slack.com/apps) click **Create New App**, choose **From a manifest**, pick the sandbox workspace, and paste `apps/bot/manifest.json`.
 3. In **Basic Information**, under **App-Level Tokens**, generate a token with the scope `connections:write`. Copy the `xapp-…` token into `SLACK_APP_TOKEN`.
 4. Open **Install App** and click **Install**. Copy the `xoxb-…` token into `SLACK_BOT_TOKEN`.
-5. Under **Basic Information**, in **Display Information**, upload `apps/bot/assets/icon.png` as the app icon. A manifest can't set it.
+5. In **Basic Information**, scroll to **Display Information** and upload the icon as the **App icon**. A manifest can't set it. The file is `apps/bot/assets/icon.png` in your clone, or download it here:
+
+   <LinkButton href="/unison-icon.png" download="unison-icon.png" icon="download" iconPlacement="start" variant="secondary">Download the icon</LinkButton>
 
 When you change `manifest.json`, paste it again under **App Manifest** and reinstall. New scopes only take effect after a reinstall.
 

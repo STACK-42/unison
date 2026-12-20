@@ -34,6 +34,6 @@ Every handler follows the same shape: **read state from Slack, call the engine, 
 | --- | --- | --- |
 | Transport | Socket Mode locally. HTTP mode is built (`SLACK_TRANSPORT=http`) | HTTP events. The Marketplace does not accept Socket Mode apps |
 | Hosting | Your laptop, or the Docker image on any always-on host ([Self-host Unison](/start/self-host/)) | A small always-on host (Fly.io or Railway). Stateless, because state is in Slack |
-| Models | Gemini → Groq → fake (`APP_ENV=testing`) | Anthropic only (`APP_ENV=production`) |
+| Models | Gemini, then Groq, then fake (`APP_ENV=testing`) | Anthropic only (`APP_ENV=production`) |
 
 The same codebase is meant to ship twice: **Unison Cloud** (we host it, we store nothing) and **Unison Private** (the customer deploys it with their own model key).

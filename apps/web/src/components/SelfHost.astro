@@ -6,7 +6,7 @@ import manifest from "../../../bot/manifest.json";
 
 const slackLink = `https://api.slack.com/apps?new_app=1&manifest_json=${encodeURIComponent(JSON.stringify(manifest))}`;
 const repo = "https://github.com/STACK-42/unison";
-const guide = `${repo}/blob/main/apps/docs/src/content/docs/start/self-host.md`;
+const guide = `${repo}/blob/main/apps/docs/src/content/docs/start/self-host.mdx`;
 ---
 
 <section class="section on-dark" id="setup">
@@ -31,7 +31,7 @@ const guide = `${repo}/blob/main/apps/docs/src/content/docs/start/self-host.md`;
       <li class="card card-deep stack reveal">
         <span class="big-num">02</span>
         <p class="h3">Copy two tokens</p>
-        <p class="body">Under <b>Install App</b>, install it and copy the bot token (<code>xoxb-…</code>). Under <b>Basic Information → App-Level Tokens</b>, make one with the <code>connections:write</code> scope (<code>xapp-…</code>).</p>
+        <p class="body">Under <b>Install App</b>, install it and copy the bot token (<code>xoxb-…</code>). In <b>Basic Information</b>, under <b>App-Level Tokens</b>, make one with the <code>connections:write</code> scope (<code>xapp-…</code>).</p>
       </li>
       <li class="card card-deep stack reveal">
         <span class="big-num">03</span>
