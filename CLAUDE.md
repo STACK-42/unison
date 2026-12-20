@@ -81,6 +81,7 @@ npm run deploy   # Cloudflare Pages project unison-docs (ask before running)
 
 - Pages are plain Markdown with Starlight frontmatter (`title`, `description`, `sidebar.order`). The sidebar is generated per folder; groups are set in `astro.config.mjs`.
 - Brand lives in `src/styles/brand.css` (Starlight color and font variables). Light mode uses a deeper coral `#C4472F` for text because Octo Coral on Paper is too low-contrast.
+- `public/og.png` is the docs link-preview image, generated from `og/og.html` by `npm run og` (headless Chrome, same as the website's). The `og:image` tags are in `astro.config.mjs`. Edit the HTML and rerun; don't edit the PNG by hand.
 - `start/for-agents.md` is the contract for anyone changing code. When behavior, limits or commands change, update the matching docs page in the same change. `reference/limits.md` must match the constants in code.
 
 ## Brand

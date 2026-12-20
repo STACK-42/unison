@@ -14,6 +14,12 @@ export default defineConfig({
       favicon: "/favicon.svg",
       customCss: ["./src/styles/brand.css"],
       head: [
+        // Link-preview card, rendered from og/og.html by `npm run og`.
+        { tag: "meta", attrs: { property: "og:image", content: "https://docs.preunison.com/og.png" } },
+        { tag: "meta", attrs: { property: "og:image:width", content: "1200" } },
+        { tag: "meta", attrs: { property: "og:image:height", content: "630" } },
+        { tag: "meta", attrs: { property: "og:image:alt", content: "Unison docs: self-host it in about ten minutes. Nine, the coral octopus, on a dark navy card." } },
+        { tag: "meta", attrs: { name: "twitter:image", content: "https://docs.preunison.com/og.png" } },
         { tag: "link", attrs: { rel: "preconnect", href: "https://fonts.googleapis.com" } },
         { tag: "link", attrs: { rel: "preconnect", href: "https://fonts.gstatic.com", crossorigin: "" } },
         {

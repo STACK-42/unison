@@ -6,7 +6,8 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "deploy": "astro build && wrangler pages deploy dist --project-name unison-docs"
+    "deploy": "astro build && wrangler pages deploy dist --project-name unison-docs",
+    "og": "\"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --window-size=1200,630 --virtual-time-budget=8000 --screenshot=\"$PWD/public/og.png\" \"file://$PWD/og/og.html\""
   },
   "dependencies": {
     "@astrojs/starlight": "^0.42.5",
