@@ -30,10 +30,10 @@ Leave `APP_ENV=testing`. In testing, Unison refuses to call Anthropic, so develo
 ## 3. Create the Slack app
 
 1. Create a sandbox from the [Slack developer program](https://api.slack.com/developer-program) and invite a few test people. Gmail `+` aliases work: `you+maya@gmail.com` is a separate Slack user that lands in your inbox.
-2. At [api.slack.com/apps](https://api.slack.com/apps) choose **Create New App → From a manifest**, pick the sandbox workspace, and paste `apps/bot/manifest.json`.
-3. **Basic Information → App-Level Tokens → Generate**, scope `connections:write`. Copy the `xapp-…` token into `SLACK_APP_TOKEN`.
-4. **Install App → Install**. Copy the `xoxb-…` token into `SLACK_BOT_TOKEN`.
-5. Optional: upload `apps/bot/assets/icon.png` as the app icon.
+2. At [api.slack.com/apps](https://api.slack.com/apps) click **Create New App**, choose **From a manifest**, pick the sandbox workspace, and paste `apps/bot/manifest.json`.
+3. In **Basic Information**, under **App-Level Tokens**, generate a token with the scope `connections:write`. Copy the `xapp-…` token into `SLACK_APP_TOKEN`.
+4. Open **Install App** and click **Install**. Copy the `xoxb-…` token into `SLACK_BOT_TOKEN`.
+5. Under **Basic Information**, in **Display Information**, upload `apps/bot/assets/icon.png` as the app icon. A manifest can't set it.
 
 When you change `manifest.json`, paste it again under **App Manifest** and reinstall. New scopes only take effect after a reinstall.
 
@@ -46,7 +46,7 @@ npm run dev
 You should see `Unison running (Socket Mode)`. In Slack:
 
 1. Create a channel and add your test people.
-2. Add Unison: click the channel name → **Integrations → Add an App**. Typing `/invite @Unison` only works if you pick Unison from the autocomplete list.
+2. Add Unison: click the channel name, open **Integrations** and click **Add an App**. Typing `/invite @Unison` only works if you pick Unison from the autocomplete list.
 3. Post, picking each name from autocomplete:
 
 ```text
